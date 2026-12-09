@@ -33,7 +33,7 @@ small{color:#9999bb}
 <nav id="menu"></nav>
 
 <main>
-<small>GRATIS PROTOTYPE • €0</small><p class="notice">L AI werkt momenteel zonder account. Geschiedenis en instellingen worden in deze browser bewaard. AI-modellen zijn nog niet verbonden.</p>
+<small>GRATIS PROTOTYPE • €0 • Geen betaalde API verbonden</small><p class="notice">L AI werkt momenteel zonder account. Geschiedenis en instellingen worden in deze browser bewaard. AI-modellen zijn nog niet verbonden.</p>
 <h1 id="title">Welkom bij L AI</h1>
 <p>One AI. Endless possibilities.</p>
 
@@ -62,7 +62,8 @@ const modes=[
 "🌍 Vertalen",
 "🤖 Assistent",
 "🧠 Geheugen",
-"⚙️ Instellingen"
+"⚙️ Instellingen",
+"📝 Teksttools"
 ];
 
 const $=id=>document.getElementById(id);
@@ -91,6 +92,9 @@ $("panel").innerHTML=`
 <button onclick="microphone()">🎙️</button>
 </p>`;
 
+if(m==="📝 Teksttools"){
+$("panel").innerHTML=`<textarea id="question" aria-label="Tekst" placeholder="Plak je tekst"></textarea><p><button onclick="textTool(\'count\')">Tellen</button> <button onclick="textTool(\'clean\')">Spaties opruimen</button> <button onclick="textTool(\'upper\')">Hoofdletters</button> <button onclick="textTool(\'lower\')">Kleine letters</button></p>`;
+}
 if(m==="📸 Photoshop"){
 $("panel").innerHTML=`
 <input type="file" accept="image/*" onchange="loadPhoto(event)">
@@ -120,6 +124,7 @@ $("question").placeholder="Beschrijf de gewenste persoonlijkheid van L AI";
 }
 }
 
+function textTool(action){const q=$("question").value;let out=q;if(action==="count")out="Woorden: "+(q.trim()?q.trim().split(/\s+/).length:0)+"\nTekens: "+q.length+"\nRegels: "+(q?q.split("\n").length:0);if(action==="clean")out=q.split("\n").map(x=>x.trim().replace(/[ \t]+/g," ")).join("\n");if(action==="upper")out=q.toUpperCase();if(action==="lower")out=q.toLowerCase();$("result").textContent=out;}
 function run(){
 let q=$("question").value.trim();
 if(!q)return;
