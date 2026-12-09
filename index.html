@@ -27,7 +27,7 @@ small{color:#9999bb}
 
 <header>
 <div class="logo">L AI</div>
-<button onclick="document.body.classList.toggle('light')">☀️ / 🌙</button>
+<button onclick="toggleTheme()">☀️ / 🌙</button>
 </header>
 
 <nav id="menu"></nav>
@@ -68,6 +68,7 @@ const modes=[
 const $=id=>document.getElementById(id);
 let mode=modes[0];
 let photo=null;
+let recognition=null;
 
 modes.forEach(m=>{
 let b=document.createElement("button");
@@ -76,6 +77,8 @@ b.onclick=()=>openMode(m);
 $("menu").appendChild(b);
 });
 
+function toggleTheme(){document.body.classList.toggle("light");localStorage.setItem("theme",document.body.classList.contains("light")?"light":"dark");}
+if(localStorage.getItem("theme")==="light")document.body.classList.add("light");
 function openMode(m){
 mode=m;
 Array.from($("menu").children).forEach(b=>{b.classList.toggle("active",b.textContent===m);b.setAttribute("aria-pressed",String(b.textContent===m));});
@@ -140,6 +143,9 @@ answer="Voorlezen wordt niet ondersteund.";
 else if(mode==="💻 Programmeren" || mode==="🌐 Websites"){
 answer="Een AI-model is nog niet verbonden. Je kunt wel HTML, CSS of JavaScript als tekst opslaan via Download.";
 }
+else if(mode==="💬 Chat" && /^(hallo|hey|hoi|goedemorgen)[!. ]*$/i.test(q)){
+answer="Hallo! Ik ben L AI, momenteel een prototype zonder verbonden taalmodel. Je kunt wel mijn lokale hulpmiddelen gebruiken.";
+}
 else if(mode==="🤖 Assistent"){
 answer=q.split("\n").filter(Boolean).map(x=>"☐ "+x).join("\n");
 }
@@ -161,7 +167,8 @@ if(!R){
 $("result").textContent="Microfoon niet ondersteund in deze browser.";
 return;
 }
-let r=new R();
+if(recognition){recognition.stop();return;}
+let r=new R();recognition=r;r.onend=()=>{recognition=null;};
 r.lang="nl-BE";
 r.onresult=e=>{
 $("question").value=e.results[0][0].transcript;
@@ -169,7 +176,7 @@ $("question").value=e.results[0][0].transcript;
 r.onerror=()=>{
 $("result").textContent="Microfoon niet beschikbaar.";
 };
-r.start();
+try{r.start();}catch(e){recognition=null;$("result").textContent="Microfoon kon niet starten.";}
 }
 
 function loadPhoto(e){
@@ -204,7 +211,9 @@ a.click();
 
 async function readFile(e){
 let f=e.target.files[0];
-if(f)$("result").textContent=await f.text();
+if(!f)return;
+if(f.size>5000000){$("result").textContent="Kies een tekstbestand kleiner dan 5 MB.";return;}
+try{const t=await f.text();$("result").textContent="Bestand: "+f.name+"\nTekens: "+t.length+"\nWoorden: "+(t.trim()?t.trim().split(/\s+/).length:0)+"\n\n"+t;}catch(e){$("result").textContent="Bestand kon niet gelezen worden.";}
 }
 
 function downloadResult(){
