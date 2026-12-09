@@ -42,6 +42,7 @@ small{color:#9999bb}
 
 <button onclick="downloadResult()">⬇ Download</button>
 <button onclick="clearHistory()">Wis geschiedenis</button>
+<button onclick="exportHistory()">Download geschiedenis</button>
 
 </main>
 
@@ -136,6 +137,9 @@ answer=q;
 answer="Voorlezen wordt niet ondersteund.";
 }
 }
+else if(mode==="💻 Programmeren" || mode==="🌐 Websites"){
+answer="Een AI-model is nog niet verbonden. Je kunt wel HTML, CSS of JavaScript als tekst opslaan via Download.";
+}
 else if(mode==="🤖 Assistent"){
 answer=q.split("\n").filter(Boolean).map(x=>"☐ "+x).join("\n");
 }
@@ -215,6 +219,10 @@ a.click();
 setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
+function exportHistory(){
+const url=URL.createObjectURL(new Blob([localStorage.getItem("history")||"Nog geen geschiedenis."],{type:"text/plain"}));
+const a=document.createElement("a");a.href=url;a.download="L-AI-geschiedenis.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function clearHistory(){
 if(!confirm("Wil je de lokale geschiedenis verwijderen?"))return;
 localStorage.removeItem("history");
