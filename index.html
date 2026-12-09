@@ -125,7 +125,7 @@ $("question").placeholder="Beschrijf de gewenste persoonlijkheid van L AI";
 }
 
 function textTool(action){const q=$("question").value;let out=q;if(action==="count")out="Woorden: "+(q.trim()?q.trim().split(/\s+/).length:0)+"\nTekens: "+q.length+"\nRegels: "+(q?q.split("\n").length:0);if(action==="clean")out=q.split("\n").map(x=>x.trim().replace(/[ \t]+/g," ")).join("\n");if(action==="upper")out=q.toUpperCase();if(action==="lower")out=q.toLowerCase();$("result").textContent=out;}
-function run(){
+async function run(){
 let q=$("question").value.trim();
 if(!q)return;
 
@@ -147,6 +147,9 @@ answer="Voorlezen wordt niet ondersteund.";
 }
 else if(mode==="💻 Programmeren" || mode==="🌐 Websites"){
 answer="Een AI-model is nog niet verbonden. Je kunt wel HTML, CSS of JavaScript als tekst opslaan via Download.";
+}
+else if(mode==="💬 Chat" && typeof globalThis.LanguageModel?.create==="function"){
+const result=$("result");result.textContent="Lokaal AI-model controleren…";try{const availability=await globalThis.LanguageModel.availability();if(availability!=="available"){answer="Het ingebouwde AI-model is nog niet beschikbaar in deze browser. Er wordt niets gekocht of gedownload.";}else{const session=await globalThis.LanguageModel.create();try{answer=await session.prompt(q);}finally{session.destroy();}}}catch(e){answer="Het lokale AI-model kon niet starten. Er is geen betaalde dienst gebruikt." ;}
 }
 else if(mode==="💬 Chat" && /^(hallo|hey|hoi|goedemorgen)[!. ]*$/i.test(q)){
 answer="Hallo! Ik ben L AI, momenteel een prototype zonder verbonden taalmodel. Je kunt wel mijn lokale hulpmiddelen gebruiken.";
