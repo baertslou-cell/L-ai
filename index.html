@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#101222;color:white}
+header{padding:20px;background:#191c30;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:30px;font-weight:bold;color:#a49aff}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:15px}
+button{background:#292d48;color:white;border:1px solid #555b80;border-radius:12px;padding:12px;cursor:pointer}
+button:hover{background:#6554d9}
+main{max-width:850px;margin:auto;padding:20px}
+textarea{width:100%;height:130px;background:#191c30;color:white;border:1px solid #555b80;border-radius:15px;padding:15px;font-size:16px}
+#result{background:#191c30;padding:20px;border-radius:15px;margin:20px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+canvas{max-width:100%;margin:15px 0}
+.light{background:#eeeeff;color:#15172a}
+.light header,.light #result,.light textarea{background:white;color:#15172a}
+small{color:#9999bb}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">L AI</div>
+<button onclick="document.body.classList.toggle('light')">☀️ / 🌙</button>
+</header>
+
+<nav id="menu"></nav>
+
+<main>
+<small>GRATIS PROTOTYPE • €0</small>
+<h1 id="title">Welkom bij L AI</h1>
+<p>One AI. Endless possibilities.</p>
+
+<div id="panel"></div>
+<div id="result">Welkom! Kies een functie.</div>
+
+<button onclick="downloadResult()">⬇ Download</button>
+<button onclick="clearHistory()">Wis geschiedenis</button>
+
+</main>
+
+<script>
+const modes=[
+"💬 Chat",
+"🎨 Afbeeldingen",
+"📸 Photoshop",
+"🎬 Video",
+"🎵 Muziek",
+"🎙️ Audio",
+"🔎 Zoeken",
+"💻 Programmeren",
+"🌐 Websites",
+"📊 PowerPoint",
+"📁 Bestanden",
+"🌍 Vertalen",
+"🤖 Assistent",
+"🧠 Geheugen",
+"⚙️ Instellingen"
+];
+
+const $=id=>document.getElementById(id);
+let mode=modes[0];
+let photo=null;
+
+modes.forEach(m=>{
+let b=document.createElement("button");
+b.textContent=m;
+b.onclick=()=>openMode(m);
+$("menu").appendChild(b);
+});
+
+function openMode(m){
+mode=m;
+$("title").textContent=m;
+$("result").textContent="";
+$("panel").innerHTML=`
+<textarea id="question" placeholder="Wat wil je doen?"></textarea>
+<p>
+<button onclick="run()">Uitvoeren ➤</button>
+<button onclick="microphone()">🎙️</button>
+</p>`;
+
+if(m==="📸 Photoshop"){
+$("panel").innerHTML=`
+<input type="file" accept="image/*" onchange="loadPhoto(event)">
+<p>
+<button onclick="editPhoto('grayscale(1)')">Zwart-wit</button>
+<button onclick="editPhoto('sepia(1)')">Vintage</button>
+<button onclick="editPhoto('invert(1)')">Negatief</button>
+<button onclick="editPhoto('none')">Origineel</button>
+</p>
+<canvas id="canvas"></canvas>
+<button onclick="savePhoto()">Download foto</button>`;
+}
+
+if(m==="📁 Bestanden"){
+$("panel").innerHTML=`
+<input type="file" accept=".txt,.csv,.json,.md" onchange="readFile(event)">`;
+}
+
+if(m==="🧠 Geheugen"){
+$("panel").innerHTML="";
+$("result").textContent=localStorage.getItem("history")||"Nog geen geschiedenis.";
+}
+
+if(m==="⚙️ Instellingen"){
+$("question").value=localStorage.getItem("personality")||"";
+$("question").placeholder="Beschrijf de gewenste persoonlijkheid van L AI";
+}
+}
+
+function run(){
+let q=$("question").value.trim();
+if(!q)return;
+
+let answer="";
+
+if(mode==="🔎 Zoeken"){
+window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank","noopener");
+answer="Zoekopdracht geopend.";
+}
+else if(mode==="🎙️ Audio"){
+if("speechSynthesis" in window){
+let voice=new SpeechSynthesisUtterance(q);
+voice.lang="nl-BE";
+speechSynthesis.speak(voice);
+answer=q;
+}else{
+answer="Voorlezen wordt niet ondersteund.";
+}
+}
+else if(mode==="🤖 Assistent"){
+answer=q.split("\n").filter(Boolean).map(x=>"☐ "+x).join("\n");
+}
+else if(mode==="⚙️ Instellingen"){
+localStorage.setItem("personality",q);
+answer="Persoonlijkheid opgeslagen.";
+}
+else{
+answer="Opdracht opgeslagen. Voor deze functie moet nog een gratis AI-model gekoppeld worden.";
+}
+
+$("result").textContent=answer;
+localStorage.setItem("history",(localStorage.getItem("history")||"")+"\n"+q+"\n"+answer+"\n");
+}
+
+function microphone(){
+let R=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!R){
+$("result").textContent="Microfoon niet ondersteund in deze browser.";
+return;
+}
+let r=new R();
+r.lang="nl-BE";
+r.onresult=e=>{
+$("question").value=e.results[0][0].transcript;
+};
+r.onerror=()=>{
+$("result").textContent="Microfoon niet beschikbaar.";
+};
+r.start();
+}
+
+function loadPhoto(e){
+let f=e.target.files[0];
+if(!f)return;
+let url=URL.createObjectURL(f);
+photo=new Image();
+photo.onload=()=>{
+editPhoto("none");
+URL.revokeObjectURL(url);
+};
+photo.src=url;
+}
+
+function editPhoto(filter){
+if(!photo)return;
+let c=$("canvas");
+c.width=photo.width;
+c.height=photo.height;
+let ctx=c.getContext("2d");
+ctx.filter=filter;
+ctx.drawImage(photo,0,0);
+}
+
+function savePhoto(){
+if(!photo)return;
+let a=document.createElement("a");
+a.href=$("canvas").toDataURL("image/png");
+a.download="L-AI-foto.png";
+a.click();
+}
+
+async function readFile(e){
+let f=e.target.files[0];
+if(f)$("result").textContent=await f.text();
+}
+
+function downloadResult(){
+let url=URL.createObjectURL(new Blob(
+[$("result").textContent],
+{type:"text/plain"}
+));
+let a=document.createElement("a");
+a.href=url;
+a.download="L-AI-resultaat.txt";
+a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function clearHistory(){
+localStorage.removeItem("history");
+$("result").textContent="Geschiedenis verwijderd.";
+}
+
+openMode(modes[0]);
+</script>
+</body>
+</html>
