@@ -19,6 +19,8 @@ canvas{max-width:100%;margin:15px 0}
 .light{background:#eeeeff;color:#15172a}
 .light header,.light #result,.light textarea{background:white;color:#15172a}
 small{color:#9999bb}
+
+:root{color-scheme:dark}body{min-height:100vh;background:#101222}header{position:sticky;top:0;z-index:2;border-bottom:1px solid #343854}nav{max-width:1000px;margin:auto}main{padding:24px 16px}button:focus-visible,textarea:focus-visible{outline:3px solid #a49aff;outline-offset:2px}button.active{background:#6554d9;border-color:#a49aff}#result{min-height:100px;line-height:1.6}textarea{resize:vertical} .notice{padding:12px;border:1px solid #555b80;border-radius:12px;font-size:14px;line-height:1.5} .light{color-scheme:light} .light button:not(.active){background:#e2e2f5;color:#15172a} @media(max-width:600px){nav{display:flex;flex-wrap:nowrap;overflow-x:auto}nav button{white-space:nowrap}header{padding:12px 16px}}
 </style>
 </head>
 <body>
@@ -31,12 +33,12 @@ small{color:#9999bb}
 <nav id="menu"></nav>
 
 <main>
-<small>GRATIS PROTOTYPE • €0</small>
+<small>GRATIS PROTOTYPE • €0</small><p class="notice">L AI werkt momenteel zonder account. Geschiedenis en instellingen worden in deze browser bewaard. AI-modellen zijn nog niet verbonden.</p>
 <h1 id="title">Welkom bij L AI</h1>
 <p>One AI. Endless possibilities.</p>
 
 <div id="panel"></div>
-<div id="result">Welkom! Kies een functie.</div>
+<div id="result" role="status" aria-live="polite">Welkom! Kies een functie.</div>
 
 <button onclick="downloadResult()">⬇ Download</button>
 <button onclick="clearHistory()">Wis geschiedenis</button>
@@ -75,10 +77,11 @@ $("menu").appendChild(b);
 
 function openMode(m){
 mode=m;
+Array.from($("menu").children).forEach(b=>{b.classList.toggle("active",b.textContent===m);b.setAttribute("aria-pressed",String(b.textContent===m));});
 $("title").textContent=m;
 $("result").textContent="";
 $("panel").innerHTML=`
-<textarea id="question" placeholder="Wat wil je doen?"></textarea>
+<textarea id="question" aria-label="Jouw opdracht" placeholder="Wat wil je doen?"></textarea>
 <p>
 <button onclick="run()">Uitvoeren ➤</button>
 <button onclick="microphone()">🎙️</button>
@@ -213,6 +216,7 @@ setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function clearHistory(){
+if(!confirm("Wil je de lokale geschiedenis verwijderen?"))return;
 localStorage.removeItem("history");
 $("result").textContent="Geschiedenis verwijderd.";
 }
