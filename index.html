@@ -83,7 +83,7 @@ let photo=null;
 let recognition=null;
 let busy=false;
 let viewVersion=0;
-let chatContext=[];let chatMessages=[];
+let localEngine=null;let localModelEnabled=false;let chatContext=[];let chatMessages=[];
 function renderChat(){const result=$("result");result.replaceChildren();for(const m of chatMessages){const el=document.createElement("div");el.className="chat-message "+m.role;const label=document.createElement("small");label.textContent=m.role==="user"?"Jij":"L AI";const body=document.createElement("div");body.textContent=m.text;el.append(label,body);result.appendChild(el);}}
 
 modes.forEach(m=>{
@@ -110,7 +110,8 @@ $("panel").innerHTML=`
 </p>`;
 
 if(m==="💬 Chat"){
-$("panel").innerHTML=`<div class="chat-composer"><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan L AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Lokaal AI-model • Geen berichtenquotum • Geen betaalde API</small><button id="newChat">Nieuw gesprek</button></div>`;
+$("panel").innerHTML=`<div class="chat-composer"><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan L AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Lokaal AI-model • Geen berichtenquotum • Geen betaalde API</small><button id="localModel">Gratis lokaal model laden</button><button id="newChat">Nieuw gesprek</button></div>`;
+$("localModel").onclick=()=>{if(confirm("Het gratis model kan bij de eerste vraag een grote download vereisen. Gebruik bij voorkeur wifi en voldoende vrije opslag. Doorgaan?")){localModelEnabled=true;$("localModel").textContent="Lokaal model gekozen";}};
 $("newChat").onclick=()=>{chatContext=[];chatMessages=[];viewVersion++;renderChat();$("question").value="";};
 $("question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();run();}});renderChat();
 }
@@ -194,11 +195,20 @@ answer="Voorlezen wordt niet ondersteund.";
 else if(mode==="💻 Programmeren" || mode==="🌐 Websites"){
 answer="Een AI-model is nog niet verbonden. Je kunt wel HTML, CSS of JavaScript als tekst opslaan via Download.";
 }
-else if(mode==="💬 Chat" && typeof globalThis.LanguageModel?.create==="function"){
-const result=$("result");busy=true;const button=$("runButton");if(button)button.disabled=true;const pending=document.createElement("p");pending.textContent="L AI denkt na…";result.appendChild(pending);try{const availability=await globalThis.LanguageModel.availability();if(availability!=="available"){answer="Het lokale AI-model is nog niet beschikbaar. L AI gebruikt geen betaalde API en heeft geen berichtenquotum. Een geschikt lokaal model is nodig om echte AI-antwoorden te krijgen.";}else{const personality=localStorage.getItem("personality")||"Antwoord helder en behulpzaam in het Nederlands.";const session=await globalThis.LanguageModel.create({initialPrompts:[{role:"system",content:personality},...chatContext]});try{answer=await session.prompt(q);if(viewVersion===currentView){chatContext.push({role:"user",content:q},{role:"assistant",content:answer});chatContext=chatContext.slice(-8);}}finally{session.destroy();}}}catch(e){answer="Het lokale AI-model kon niet starten. Er is geen betaalde dienst gebruikt." ;}finally{busy=false;if(button)button.disabled=false;}
-}
 else if(mode==="💬 Chat"){
-answer="Er is geen ondersteund lokaal AI-model beschikbaar in deze browser. L AI heeft geen berichtenlimiet, maar kan zonder model geen echte AI-antwoorden geven. Er wordt geen betaalde dienst gebruikt.";
+busy=true;const button=$("runButton");if(button)button.disabled=true;const pending=document.createElement("p");pending.textContent="L AI denkt na…";$("result").appendChild(pending);
+try{
+const personality="Antwoord veilig, helder en behulpzaam in het Nederlands. Geef bij gevaarlijke technische werkzaamheden alleen veilige theorie en verwijs naar deskundige begeleiding. "+(localStorage.getItem("personality")||"");
+if(typeof globalThis.LanguageModel?.create==="function" && await globalThis.LanguageModel.availability()==="available"){
+const session=await globalThis.LanguageModel.create({initialPrompts:[{role:"system",content:personality},...chatContext]});try{answer=await session.prompt(q);}finally{session.destroy();}
+}else if(localModelEnabled){
+if(!navigator.gpu)throw Error("WebGPU ontbreekt");
+if(!localEngine){pending.textContent="Gratis model laden. De eerste keer kan dit meerdere GB zijn…";const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.79");localEngine=await webllm.CreateMLCEngine("Qwen2.5-0.5B-Instruct-q4f16_1-MLC",{initProgressCallback:p=>{pending.textContent="Model laden: "+Math.round(p.progress*100)+"%";}});}
+pending.textContent="L AI denkt na…";
+const response=await localEngine.chat.completions.create({messages:[{role:"system",content:personality},...chatContext,{role:"user",content:q}],max_tokens:512});answer=response.choices[0].message.content||"Geen antwoord ontvangen.";
+}else{answer="Geen ingebouwd model beschikbaar. Kies onder het tekstvak ‘Gratis lokaal model laden’ om een alternatief te proberen. Dit gebruikt opslagruimte en rekenkracht, geen betaalde API.";}
+if(viewVersion===currentView&&answer&&!answer.startsWith("Geen ingebouwd")){chatContext.push({role:"user",content:q},{role:"assistant",content:answer});chatContext=chatContext.slice(-8);}
+}catch(e){answer="Het lokale model kon niet starten. Controleer WebGPU, geheugen en internet voor de eerste download. Er is geen betaalde API gebruikt.";}finally{busy=false;if(button)button.disabled=false;}
 }
 else if(mode==="🤖 Assistent"){
 answer=q.split("\n").filter(Boolean).map(x=>"☐ "+x).join("\n");
