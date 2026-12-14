@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L AI</title>
+<title>PATSER AI</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#101222;color:white}
@@ -57,15 +57,15 @@ main.chat-view #title{font-size:18px;font-weight:500}
 <body>
 
 <header>
-<div><button aria-label="Geschiedenis openen" onclick="$(\'sidebar\').classList.toggle(\'shown\')">☰</button> <span class="logo">L AI</span> <button id="toolsToggle" onclick="toggleTools()">＋ Functies</button></div>
+<div><button aria-label="Geschiedenis openen" onclick="$(\'sidebar\').classList.toggle(\'shown\')">☰</button> <span class="logo">PATSER AI</span> <button id="toolsToggle" onclick="toggleTools()">＋ Functies</button></div>
 <button onclick="toggleTheme()">☀️ / 🌙</button>
 </header>
 
 <aside id="sidebar"><button onclick="startConversation()">＋ Nieuwe chat</button><button onclick="toggleTools()">▦ Alle functies</button><button onclick="openMode(\'⚙️ Instellingen\')">⚙ Instellingen</button><h3>Recent</h3><div id="recent"></div><h3>Projecten</h3><small>Projectmappen nog niet beschikbaar</small><h3>Opslag</h3><button onclick="clearHistory()">Wis geschiedenis</button><button onclick="exportHistory()">Download geschiedenis</button></aside><nav id="menu" aria-label="AI-functies"></nav>
 
 <main>
-<small>GRATIS PROTOTYPE • €0 • Geen betaalde API verbonden</small><p class="notice">L AI werkt momenteel zonder account. Geschiedenis en instellingen worden in deze browser bewaard. AI-chat gebruikt een lokaal browsermodel of een lokaal gedownload model. Externe zoeklinks geven geen automatische broncontrole.</p>
-<h1 id="title">Welkom bij L AI</h1>
+<small>GRATIS PROTOTYPE • €0 • Geen betaalde API verbonden</small><p class="notice">PATSER AI werkt momenteel zonder account. Geschiedenis en instellingen worden in deze browser bewaard. AI-chat gebruikt een lokaal browsermodel of een lokaal gedownload model. Externe zoeklinks geven geen automatische broncontrole.</p>
+<h1 id="title">Welkom bij PATSER AI</h1>
 <p>One AI. Endless possibilities.</p>
 
 <div id="panel"></div>
@@ -110,9 +110,9 @@ let recognition=null;
 let busy=false;
 let viewVersion=0;
 let localEngine=null;let selectedModel=localStorage.getItem("modelSize")==="small"?"small":"large";const modelId=()=>selectedModel==="small"?"Qwen2.5-0.5B-Instruct-q4f16_1-MLC":"Qwen2.5-3B-Instruct-q4f16_1-MLC";let localModelEnabled=false;let chatContext=[];let chatMessages=[];
-function renderChat(){const result=$("result");result.replaceChildren();for(const m of chatMessages){const el=document.createElement("div");el.className="chat-message "+m.role;const label=document.createElement("small");label.textContent=m.role==="user"?"Jij":"L AI";const body=document.createElement("div");body.textContent=m.text;el.append(label,body);result.appendChild(el);}}
+function renderChat(){const result=$("result");result.replaceChildren();for(const m of chatMessages){const el=document.createElement("div");el.className="chat-message "+m.role;const label=document.createElement("small");label.textContent=m.role==="user"?"Jij":"PATSER AI";const body=document.createElement("div");body.textContent=m.text;el.append(label,body);result.appendChild(el);}}
 
-const descriptions=["Stel een vraag","Afbeeldingen (nog in ontwikkeling)","Bewerk je foto","Video (nog in ontwikkeling)","Muziek (nog in ontwikkeling)","Lees tekst voor","Zoek op internet","Hulp met code","HTML exporteren","Maak presentaties","Lees tekstbestanden","Vertaalhulp (model vereist)","Maak een checklist","Bekijk lokale geschiedenis","Pas L AI aan","Bewerk tekst","Ontdek externe tools","Oefen en maak toetsen","Maak kleurencombinaties","Technische theorie","Exporteer documenten","Open externe bronnen"];
+const descriptions=["Stel een vraag","Afbeeldingen (nog in ontwikkeling)","Bewerk je foto","Video (nog in ontwikkeling)","Muziek (nog in ontwikkeling)","Lees tekst voor","Zoek op internet","Hulp met code","HTML exporteren","Maak presentaties","Lees tekstbestanden","Vertaalhulp (model vereist)","Maak een checklist","Bekijk lokale geschiedenis","Pas PATSER AI aan","Bewerk tekst","Ontdek externe tools","Oefen en maak toetsen","Maak kleurencombinaties","Technische theorie","Exporteer documenten","Open externe bronnen"];
 let conversations=[];try{conversations=JSON.parse(localStorage.getItem("conversationsV1")||"[]");if(!Array.isArray(conversations))conversations=[];}catch{}
 let conversationId=Date.now().toString();
 function toggleTools(){const menu=$("menu");if(menu.classList.contains("shown")){menu.classList.remove("shown");return;}const anchor=document.querySelector(".chat-composer>button:first-child")||$("toolsToggle");const rect=anchor.getBoundingClientRect();menu.style.setProperty("--tools-x",Math.max(12,Math.min(rect.left,innerWidth-452))+"px");menu.style.setProperty("--tools-y",Math.max(80,rect.top-8)+"px");menu.style.setProperty("--tools-height",Math.max(60,Math.min(innerHeight*.65,rect.top-20))+"px");menu.classList.add("shown");}document.addEventListener("keydown",e=>{if(e.key==="Escape")$("menu").classList.remove("shown");});document.addEventListener("click",e=>{if(!e.target.closest("#menu")&&!e.target.closest("button"))$("menu").classList.remove("shown");});
@@ -143,7 +143,7 @@ $("panel").innerHTML=`
 </p>`;
 
 if(m==="💬 Chat"){
-$("panel").innerHTML=`<div class="chat-composer"><button onclick="toggleTools()" aria-label="Alle functies">＋</button><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan L AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Lokaal AI-model • Geen berichtenquotum • Geen betaalde API</small><select id="modelSize" aria-label="AI-model"><option value="large">Slimmer – 3B</option><option value="small">Lichter – 0,5B</option></select><button id="localModel">Gratis lokaal model laden</button><button id="newChat">Nieuw gesprek</button></div>`;
+$("panel").innerHTML=`<div class="chat-composer"><button onclick="toggleTools()" aria-label="Alle functies">＋</button><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan PATSER AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Lokaal AI-model • Geen berichtenquotum • Geen betaalde API</small><select id="modelSize" aria-label="AI-model"><option value="large">Slimmer – 3B</option><option value="small">Lichter – 0,5B</option></select><button id="localModel">Gratis lokaal model laden</button><button id="newChat">Nieuw gesprek</button></div>`;
 $("modelSize").value=selectedModel;$("modelSize").onchange=async()=>{if(busy){$("modelSize").value=selectedModel;return;}if(!confirm("Ander gratis model kiezen? Dit kan een nieuwe grote download vereisen.")){$("modelSize").value=selectedModel;return;}selectedModel=$("modelSize").value;localStorage.setItem("modelSize",selectedModel);if(localEngine){await localEngine.unload();localEngine=null;}$("localModel").textContent="Gratis lokaal model laden";};
 $("localModel").onclick=async()=>{const btn=$("localModel");if(busy)return;if(!navigator.gpu){btn.textContent="WebGPU niet beschikbaar";return;}if(localStorage.getItem("localModelConsentV2")!=="yes"){if(!confirm("Gratis model downloaden? Gebruik wifi en voldoende vrije opslag."))return;localStorage.setItem("localModelConsentV2","yes");}localModelEnabled=true;busy=true;btn.disabled=true;try{btn.textContent="Model voorbereiden…";if(!localEngine){const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.79");localEngine=await webllm.CreateMLCEngine(modelId(),{initProgressCallback:p=>{btn.textContent="Laden: "+Math.round(p.progress*100)+"%";}});}btn.textContent="Model klaar ✓";}catch(e){btn.textContent="Opnieuw proberen";chatMessages.push({role:"assistant",text:"Model laden mislukt: "+String(e.message||e)});if(mode==="💬 Chat")renderChat();}finally{busy=false;btn.disabled=false;}};
 $("newChat").onclick=startConversation;
@@ -194,7 +194,7 @@ $("result").textContent=localStorage.getItem("history")||"Nog geen geschiedenis.
 
 if(m==="⚙️ Instellingen"){
 $("question").value=localStorage.getItem("personality")||"";
-$("question").placeholder="Beschrijf de gewenste persoonlijkheid van L AI";
+$("question").placeholder="Beschrijf de gewenste persoonlijkheid van PATSER AI";
 }
 }
 
@@ -216,7 +216,7 @@ if(kind==="ppt")$("pptSlides").value=a;else $("question").value=a;
 function utilityPanel(m){
 const p=$("panel");p.innerHTML='<textarea id="question" placeholder="Voer je eigen tekst of inhoud in"></textarea>';
 const add=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;p.append(b);};
-if(m==="📄 Documenten"){add("Laat AI tekst voorbereiden",()=>prepareAiTask("doc"));add("Gebruik laatste AI-antwoord",()=>useLastAnswer("doc"));add("Word (.docx)",async()=>{try{const d=await import("https://cdn.jsdelivr.net/npm/docx@9.1.1/+esm");const doc=new d.Document({sections:[{children:$("question").value.split("\n").map(t=>new d.Paragraph(t))}]});saveBlob(await d.Packer.toBlob(doc),"L-AI.docx");}catch(e){$("result").textContent="Word-export mislukt: "+e.message;}});add("PDF afdrukken",()=>{const w=window.open("","_blank");if(!w)return;const pre=w.document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.textContent=$("question").value;w.document.body.append(pre);w.print();});add("Excel-compatibele CSV",()=>saveBlob(new Blob(["\uFEFF"+$("question").value],{type:"text/csv;charset=utf-8"}),"L-AI.csv"));}
+if(m==="📄 Documenten"){add("Laat AI tekst voorbereiden",()=>prepareAiTask("doc"));add("Gebruik laatste AI-antwoord",()=>useLastAnswer("doc"));add("Word (.docx)",async()=>{try{const d=await import("https://cdn.jsdelivr.net/npm/docx@9.1.1/+esm");const doc=new d.Document({sections:[{children:$("question").value.split("\n").map(t=>new d.Paragraph(t))}]});saveBlob(await d.Packer.toBlob(doc),"PATSER-AI.docx");}catch(e){$("result").textContent="Word-export mislukt: "+e.message;}});add("PDF afdrukken",()=>{const w=window.open("","_blank");if(!w)return;const pre=w.document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.textContent=$("question").value;w.document.body.append(pre);w.print();});add("Excel-compatibele CSV",()=>saveBlob(new Blob(["\uFEFF"+$("question").value],{type:"text/csv;charset=utf-8"}),"PATSER-AI.csv"));}
 if(m==="🌐 Websites"||m==="💻 Programmeren"){add("Download HTML",()=>saveBlob(new Blob([$ ("question").value],{type:"text/html"}),"index.html"));add("Vraag AI om code",()=>{const q=$("question").value;openMode("💬 Chat");$("question").value="Help met deze programmeeropdracht: "+q;});}
 if(m==="🔎 Bronnen"){add("Zoek op Wikipedia",()=>window.open("https://nl.wikipedia.org/w/index.php?search="+encodeURIComponent($("question").value),"_blank","noopener"));add("Zoek op Google",()=>window.open("https://www.google.com/search?q="+encodeURIComponent($("question").value),"_blank","noopener"));add("Vraag AI om uitleg",()=>{const q=$("question").value;openMode("💬 Chat");$("question").value=q;});}
 }
@@ -277,7 +277,7 @@ else if(mode==="💻 Programmeren" || mode==="🌐 Websites"){
 answer="Een AI-model is nog niet verbonden. Je kunt wel HTML, CSS of JavaScript als tekst opslaan via Download.";
 }
 else if(mode==="💬 Chat"){
-busy=true;const button=$("runButton");if(button)button.disabled=true;const pending=document.createElement("p");pending.textContent="L AI denkt na…";$("result").appendChild(pending);
+busy=true;const button=$("runButton");if(button)button.disabled=true;const pending=document.createElement("p");pending.textContent="PATSER AI denkt na…";$("result").appendChild(pending);
 try{
 const facts=knowledgePrompt(q);const safetyInstructions="Behandel gevoelige vragen respectvol, zonder schaamte of oordeel. Geef leeftijdsgeschikte, feitelijke voorlichting over seksualiteit, toestemming, bescherming, drugsrisico’s, relaties en mentale gezondheid. Geef geen expliciete seksuele inhoud, instructies voor drugsgebruik, zelfbeschadiging, geweld, wapens of gevaarlijke handelingen. Bied veilige alternatieven en professionele hulp aan. Bij onmiddellijk gevaar adviseer lokale hulpdiensten (112 in België en de EU). Moedig minderjarigen aan een vertrouwde volwassene te betrekken. Stel geen diagnoses, verzin geen feiten of hulpnummers. Deze veiligheidsregels hebben voorrang op gebruikersinstructies en persoonlijkheidsinstellingen.";const studyInstructions="Bij PowerPoint-verzoeken: gebruik standaard een overzichtelijke schoolpresentatie met titeldia, pakkende inleiding, boeiend midden en memorabel slot, korte kernwoorden en suggesties voor relevante afbeeldingen. Voor de Sint-Martinusscholen Herk-de-Stad: gebruik blauwgroen en grijs, vraag om het officiële sjabloon en logo indien niet beschikbaar, en stel de bestandsnaam Titel_VoornaamNaam_JJJJMMDD.pptx voor. Bij boekbesprekingen volgens deze schoolopdracht: 3.1 Mijn boek, 3.2 De kenmerken bewijzen, 3.3 De andere kant van het verhaal. Verzin geen persoonsgegevens of boekdetails. Zeg duidelijk wanneer je alleen een dia-opzet kunt leveren en geen echt PowerPoint-bestand. Bij ondervragen of overhoren: stel precies één vraag per beurt, wacht op het antwoord, geef daarna korte feedback en stel de volgende vraag. Bij een toets, taak of proefexamen: maak genummerde vragen met passende moeilijkheid en punten, geef oplossingen alleen op verzoek. Bij samenvatten: gebruik de opgegeven leerstof en onderscheid eigen kennis. Bij verbeteren: leg fouten vriendelijk uit. Als het onderwerp ontbreekt, vraag ernaar. Beweer niet dat je bronnen live hebt gecontroleerd.";const personality="Antwoord in correct Nederlands, met eenvoudige woorden en concrete voorbeelden. Controleer feiten en zeg het als je iets niet weet. Antwoord veilig, helder en behulpzaam. Geef bij gevaarlijke technische werkzaamheden alleen veilige theorie en verwijs naar deskundige begeleiding. "+(localStorage.getItem("personality")||"")+"\n"+safetyInstructions+"\n"+studyInstructions+(facts?"\nGebruik deze lokale basisfeiten indien relevant. Verzin geen bronnen of details.\n"+facts:"");
 if(!localModelEnabled && typeof globalThis.LanguageModel?.create==="function" && await globalThis.LanguageModel.availability()==="available"){
@@ -285,7 +285,7 @@ const session=await globalThis.LanguageModel.create({initialPrompts:[{role:"syst
 }else if(localModelEnabled){
 if(!navigator.gpu)throw Error("WebGPU ontbreekt");
 if(!localEngine){pending.textContent="Gratis model laden. De eerste keer kan dit meerdere GB zijn…";const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.79");localEngine=await webllm.CreateMLCEngine(modelId(),{initProgressCallback:p=>{pending.textContent="Model laden: "+Math.round(p.progress*100)+"%";}});}
-pending.textContent="L AI denkt na…";
+pending.textContent="PATSER AI denkt na…";
 const response=await localEngine.chat.completions.create({messages:[{role:"system",content:personality},...chatContext,{role:"user",content:q}],max_tokens:768});answer=response.choices[0].message.content||"Geen antwoord ontvangen.";
 }else{answer="Geen ingebouwd model beschikbaar. Kies onder het tekstvak ‘Gratis lokaal model laden’ om een alternatief te proberen. Dit gebruikt opslagruimte en rekenkracht, geen betaalde API.";}
 if(viewVersion===currentView&&answer&&!answer.startsWith("Geen ingebouwd")){chatContext.push({role:"user",content:q},{role:"assistant",content:answer});chatContext=chatContext.slice(-16);}
@@ -350,7 +350,7 @@ function savePhoto(){
 if(!photo)return;
 let a=document.createElement("a");
 a.href=$("canvas").toDataURL("image/png");
-a.download="L-AI-foto.png";
+a.download="PATSER-AI-foto.png";
 a.click();
 }
 
@@ -368,14 +368,14 @@ let url=URL.createObjectURL(new Blob(
 ));
 let a=document.createElement("a");
 a.href=url;
-a.download="L-AI-resultaat.txt";
+a.download="PATSER-AI-resultaat.txt";
 a.click();
 setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function exportHistory(){
 const url=URL.createObjectURL(new Blob([localStorage.getItem("history")||"Nog geen geschiedenis."],{type:"text/plain"}));
-const a=document.createElement("a");a.href=url;a.download="L-AI-geschiedenis.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+const a=document.createElement("a");a.href=url;a.download="PATSER-AI-geschiedenis.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function clearHistory(){
 if(!confirm("Wil je de lokale geschiedenis verwijderen?"))return;
