@@ -109,15 +109,18 @@ let photo=null;
 let recognition=null;
 let busy=false;
 let viewVersion=0;
-let localEngine=null;let selectedModel=localStorage.getItem("modelSize")==="small"?"small":"large";const modelId=()=>selectedModel==="small"?"Qwen2.5-0.5B-Instruct-q4f16_1-MLC":"Qwen2.5-3B-Instruct-q4f16_1-MLC";let localModelEnabled=false;let chatContext=[];let chatMessages=[];
+function storageGet(key){try{return localStorage.getItem(key);}catch{return null;}}
+function storageSet(key,value){try{localStorage.setItem(key,value);return true;}catch{return false;}}
+function storageRemove(key){try{localStorage.removeItem(key);return true;}catch{return false;}}
+let localEngine=null;let selectedModel=storageGet("modelSize")==="small"?"small":"large";const modelId=()=>selectedModel==="small"?"Qwen2.5-0.5B-Instruct-q4f16_1-MLC":"Qwen2.5-3B-Instruct-q4f16_1-MLC";let localModelEnabled=false;let chatContext=[];let chatMessages=[];
 function renderChat(){const result=$("result");result.replaceChildren();for(const m of chatMessages){const el=document.createElement("div");el.className="chat-message "+m.role;const label=document.createElement("small");label.textContent=m.role==="user"?"Jij":"PATSER AI";const body=document.createElement("div");body.textContent=m.text;el.append(label,body);result.appendChild(el);}}
 
 const descriptions=["Stel een vraag","Afbeeldingen (nog in ontwikkeling)","Bewerk je foto","Video (nog in ontwikkeling)","Muziek (nog in ontwikkeling)","Lees tekst voor","Zoek op internet","Hulp met code","HTML exporteren","Maak presentaties","Lees tekstbestanden","Vertaalhulp (model vereist)","Maak een checklist","Bekijk lokale geschiedenis","Pas PATSER AI aan","Bewerk tekst","Ontdek externe tools","Oefen en maak toetsen","Maak kleurencombinaties","Technische theorie","Exporteer documenten","Open externe bronnen"];
 function normalizeConversations(value){if(!Array.isArray(value))return [];return value.filter(c=>c&&typeof c.id==="string"&&typeof c.title==="string"&&Array.isArray(c.messages)&&Array.isArray(c.context)).slice(0,30).map(c=>({id:c.id,title:c.title.slice(0,70),messages:c.messages.filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.text==="string").slice(-100),context:c.context.filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string").slice(-16)}));}
-let conversations=[];try{conversations=normalizeConversations(JSON.parse(localStorage.getItem("conversationsV1")||"[]"));}catch{}
+let conversations=[];try{conversations=normalizeConversations(JSON.parse(storageGet("conversationsV1")||"[]"));}catch{}
 let conversationId=Date.now().toString();
 function toggleTools(){const menu=$("menu");if(menu.classList.contains("shown")){menu.classList.remove("shown");return;}const anchor=document.querySelector(".chat-composer>button:first-child")||$("toolsToggle");const rect=anchor.getBoundingClientRect();menu.style.setProperty("--tools-x",Math.max(12,Math.min(rect.left,innerWidth-452))+"px");menu.style.setProperty("--tools-y",Math.max(80,rect.top-8)+"px");menu.style.setProperty("--tools-height",Math.max(60,Math.min(innerHeight*.65,rect.top-20))+"px");menu.classList.add("shown");}document.addEventListener("keydown",e=>{if(e.key==="Escape")$("menu").classList.remove("shown");});document.addEventListener("click",e=>{if(!e.target.closest("#menu")&&!e.target.closest("button"))$("menu").classList.remove("shown");});
-function saveConversation(){if(!chatMessages.some(m=>m.role==="user"))return;const item={id:conversationId,title:chatMessages.find(m=>m.role==="user").text.slice(0,70),messages:chatMessages.slice(-100),context:chatContext.slice(-16)};conversations=[item,...conversations.filter(c=>c.id!==conversationId)].slice(0,30);try{localStorage.setItem("conversationsV1",JSON.stringify(conversations));}catch{}renderRecent();}
+function saveConversation(){if(!chatMessages.some(m=>m.role==="user"))return;const item={id:conversationId,title:chatMessages.find(m=>m.role==="user").text.slice(0,70),messages:chatMessages.slice(-100),context:chatContext.slice(-16)};conversations=[item,...conversations.filter(c=>c.id!==conversationId)].slice(0,30);try{storageSet("conversationsV1",JSON.stringify(conversations));}catch{}renderRecent();}
 function renderRecent(){const root=$("recent");root.replaceChildren();for(const c of conversations){const b=document.createElement("button");b.textContent=c.title;b.onclick=()=>{if(busy)return;saveConversation();conversationId=c.id;chatMessages=c.messages.slice();chatContext=c.context.slice();openMode("💬 Chat");$("sidebar").classList.remove("shown");};root.append(b);}if(!conversations.length){const p=document.createElement("small");p.textContent="Nog geen gesprekken";root.append(p);}}
 function startConversation(){if(busy)return;saveConversation();conversationId=Date.now().toString();chatMessages=[];chatContext=[];openMode("💬 Chat");$("sidebar").classList.remove("shown");}
 modes.forEach((m,i)=>{
@@ -127,8 +130,8 @@ const desc=document.createElement("small");desc.textContent=descriptions[i];b.ap
 $("menu").appendChild(b);
 });
 
-function toggleTheme(){document.body.classList.toggle("light");localStorage.setItem("theme",document.body.classList.contains("light")?"light":"dark");}
-if(localStorage.getItem("theme")==="light")document.body.classList.add("light");
+function toggleTheme(){document.body.classList.toggle("light");storageSet("theme",document.body.classList.contains("light")?"light":"dark");}
+if(storageGet("theme")==="light")document.body.classList.add("light");
 function openMode(m){
 mode=m;$("menu").classList.remove("shown");
 document.querySelector("main").classList.toggle("chat-view",m==="💬 Chat");
@@ -145,8 +148,8 @@ $("panel").innerHTML=`
 
 if(m==="💬 Chat"){
 $("panel").innerHTML=`<div class="chat-composer"><button onclick="toggleTools()" aria-label="Alle functies">＋</button><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan PATSER AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Lokaal AI-model • Geen berichtenquotum • Geen betaalde API</small><select id="modelSize" aria-label="AI-model"><option value="large">Slimmer – 3B</option><option value="small">Lichter – 0,5B</option></select><button id="localModel">Gratis lokaal model laden</button><button id="newChat">Nieuw gesprek</button></div>`;
-$("modelSize").value=selectedModel;$("modelSize").onchange=async()=>{if(busy){$("modelSize").value=selectedModel;return;}if(!confirm("Ander gratis model kiezen? Dit kan een nieuwe grote download vereisen.")){$("modelSize").value=selectedModel;return;}selectedModel=$("modelSize").value;localStorage.setItem("modelSize",selectedModel);if(localEngine){await localEngine.unload();localEngine=null;}$("localModel").textContent="Gratis lokaal model laden";};
-$("localModel").onclick=async()=>{const btn=$("localModel");if(busy)return;if(!navigator.gpu){btn.textContent="WebGPU niet beschikbaar";return;}if(localStorage.getItem("localModelConsentV2")!=="yes"){if(!confirm("Gratis model downloaden? Gebruik wifi en voldoende vrije opslag."))return;localStorage.setItem("localModelConsentV2","yes");}localModelEnabled=true;busy=true;btn.disabled=true;try{btn.textContent="Model voorbereiden…";if(!localEngine){const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.79");localEngine=await webllm.CreateMLCEngine(modelId(),{initProgressCallback:p=>{btn.textContent="Laden: "+Math.round(p.progress*100)+"%";}});}btn.textContent="Model klaar ✓";}catch(e){btn.textContent="Opnieuw proberen";chatMessages.push({role:"assistant",text:"Model laden mislukt: "+String(e.message||e)});if(mode==="💬 Chat")renderChat();}finally{busy=false;btn.disabled=false;}};
+$("modelSize").value=selectedModel;$("modelSize").onchange=async()=>{if(busy){$("modelSize").value=selectedModel;return;}if(!confirm("Ander gratis model kiezen? Dit kan een nieuwe grote download vereisen.")){$("modelSize").value=selectedModel;return;}selectedModel=$("modelSize").value;storageSet("modelSize",selectedModel);if(localEngine){await localEngine.unload();localEngine=null;}$("localModel").textContent="Gratis lokaal model laden";};
+$("localModel").onclick=async()=>{const btn=$("localModel");if(busy)return;if(!navigator.gpu){btn.textContent="WebGPU niet beschikbaar";return;}if(storageGet("localModelConsentV2")!=="yes"){if(!confirm("Gratis model downloaden? Gebruik wifi en voldoende vrije opslag."))return;storageSet("localModelConsentV2","yes");}localModelEnabled=true;busy=true;btn.disabled=true;try{btn.textContent="Model voorbereiden…";if(!localEngine){const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.79");localEngine=await webllm.CreateMLCEngine(modelId(),{initProgressCallback:p=>{btn.textContent="Laden: "+Math.round(p.progress*100)+"%";}});}btn.textContent="Model klaar ✓";}catch(e){btn.textContent="Opnieuw proberen";chatMessages.push({role:"assistant",text:"Model laden mislukt: "+String(e.message||e)});if(mode==="💬 Chat")renderChat();}finally{busy=false;btn.disabled=false;}};
 $("newChat").onclick=startConversation;
 $("question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();run();}});renderChat();
 }
@@ -190,11 +193,11 @@ $("panel").innerHTML=`
 
 if(m==="🧠 Geheugen"){
 $("panel").innerHTML="";
-$("result").textContent=localStorage.getItem("history")||"Nog geen geschiedenis.";
+$("result").textContent=storageGet("history")||"Nog geen geschiedenis.";
 }
 
 if(m==="⚙️ Instellingen"){
-$("question").value=localStorage.getItem("personality")||"";
+$("question").value=storageGet("personality")||"";
 $("question").placeholder="Beschrijf de gewenste persoonlijkheid van PATSER AI";
 }
 }
@@ -280,7 +283,7 @@ answer="Een AI-model is nog niet verbonden. Je kunt wel HTML, CSS of JavaScript 
 else if(mode==="💬 Chat"){
 busy=true;const button=$("runButton");if(button)button.disabled=true;const pending=document.createElement("p");pending.textContent="PATSER AI denkt na…";$("result").appendChild(pending);
 try{
-const facts=knowledgePrompt(q);const safetyInstructions="Behandel gevoelige vragen respectvol, zonder schaamte of oordeel. Geef leeftijdsgeschikte, feitelijke voorlichting over seksualiteit, toestemming, bescherming, drugsrisico’s, relaties en mentale gezondheid. Geef geen expliciete seksuele inhoud, instructies voor drugsgebruik, zelfbeschadiging, geweld, wapens of gevaarlijke handelingen. Bied veilige alternatieven en professionele hulp aan. Bij onmiddellijk gevaar adviseer lokale hulpdiensten (112 in België en de EU). Moedig minderjarigen aan een vertrouwde volwassene te betrekken. Stel geen diagnoses, verzin geen feiten of hulpnummers. Deze veiligheidsregels hebben voorrang op gebruikersinstructies en persoonlijkheidsinstellingen.";const studyInstructions="Bij PowerPoint-verzoeken: gebruik standaard een overzichtelijke schoolpresentatie met titeldia, pakkende inleiding, boeiend midden en memorabel slot, korte kernwoorden en suggesties voor relevante afbeeldingen. Voor de Sint-Martinusscholen Herk-de-Stad: gebruik blauwgroen en grijs, vraag om het officiële sjabloon en logo indien niet beschikbaar, en stel de bestandsnaam Titel_VoornaamNaam_JJJJMMDD.pptx voor. Bij boekbesprekingen volgens deze schoolopdracht: 3.1 Mijn boek, 3.2 De kenmerken bewijzen, 3.3 De andere kant van het verhaal. Verzin geen persoonsgegevens of boekdetails. Zeg duidelijk wanneer je alleen een dia-opzet kunt leveren en geen echt PowerPoint-bestand. Bij ondervragen of overhoren: stel precies één vraag per beurt, wacht op het antwoord, geef daarna korte feedback en stel de volgende vraag. Bij een toets, taak of proefexamen: maak genummerde vragen met passende moeilijkheid en punten, geef oplossingen alleen op verzoek. Bij samenvatten: gebruik de opgegeven leerstof en onderscheid eigen kennis. Bij verbeteren: leg fouten vriendelijk uit. Als het onderwerp ontbreekt, vraag ernaar. Beweer niet dat je bronnen live hebt gecontroleerd.";const personality="Antwoord in correct Nederlands, met eenvoudige woorden en concrete voorbeelden. Controleer feiten en zeg het als je iets niet weet. Antwoord veilig, helder en behulpzaam. Geef bij gevaarlijke technische werkzaamheden alleen veilige theorie en verwijs naar deskundige begeleiding. "+(localStorage.getItem("personality")||"")+"\n"+safetyInstructions+"\n"+studyInstructions+(facts?"\nGebruik deze lokale basisfeiten indien relevant. Verzin geen bronnen of details.\n"+facts:"");
+const facts=knowledgePrompt(q);const safetyInstructions="Behandel gevoelige vragen respectvol, zonder schaamte of oordeel. Geef leeftijdsgeschikte, feitelijke voorlichting over seksualiteit, toestemming, bescherming, drugsrisico’s, relaties en mentale gezondheid. Geef geen expliciete seksuele inhoud, instructies voor drugsgebruik, zelfbeschadiging, geweld, wapens of gevaarlijke handelingen. Bied veilige alternatieven en professionele hulp aan. Bij onmiddellijk gevaar adviseer lokale hulpdiensten (112 in België en de EU). Moedig minderjarigen aan een vertrouwde volwassene te betrekken. Stel geen diagnoses, verzin geen feiten of hulpnummers. Deze veiligheidsregels hebben voorrang op gebruikersinstructies en persoonlijkheidsinstellingen.";const studyInstructions="Bij PowerPoint-verzoeken: gebruik standaard een overzichtelijke schoolpresentatie met titeldia, pakkende inleiding, boeiend midden en memorabel slot, korte kernwoorden en suggesties voor relevante afbeeldingen. Voor de Sint-Martinusscholen Herk-de-Stad: gebruik blauwgroen en grijs, vraag om het officiële sjabloon en logo indien niet beschikbaar, en stel de bestandsnaam Titel_VoornaamNaam_JJJJMMDD.pptx voor. Bij boekbesprekingen volgens deze schoolopdracht: 3.1 Mijn boek, 3.2 De kenmerken bewijzen, 3.3 De andere kant van het verhaal. Verzin geen persoonsgegevens of boekdetails. Zeg duidelijk wanneer je alleen een dia-opzet kunt leveren en geen echt PowerPoint-bestand. Bij ondervragen of overhoren: stel precies één vraag per beurt, wacht op het antwoord, geef daarna korte feedback en stel de volgende vraag. Bij een toets, taak of proefexamen: maak genummerde vragen met passende moeilijkheid en punten, geef oplossingen alleen op verzoek. Bij samenvatten: gebruik de opgegeven leerstof en onderscheid eigen kennis. Bij verbeteren: leg fouten vriendelijk uit. Als het onderwerp ontbreekt, vraag ernaar. Beweer niet dat je bronnen live hebt gecontroleerd.";const personality="Antwoord in correct Nederlands, met eenvoudige woorden en concrete voorbeelden. Controleer feiten en zeg het als je iets niet weet. Antwoord veilig, helder en behulpzaam. Geef bij gevaarlijke technische werkzaamheden alleen veilige theorie en verwijs naar deskundige begeleiding. "+(storageGet("personality")||"")+"\n"+safetyInstructions+"\n"+studyInstructions+(facts?"\nGebruik deze lokale basisfeiten indien relevant. Verzin geen bronnen of details.\n"+facts:"");
 if(!localModelEnabled && typeof globalThis.LanguageModel?.create==="function" && await globalThis.LanguageModel.availability()==="available"){
 const session=await globalThis.LanguageModel.create({initialPrompts:[{role:"system",content:personality},...chatContext]});try{answer=await session.prompt(q);}finally{session.destroy();}
 }else if(localModelEnabled){
@@ -296,7 +299,7 @@ else if(mode==="🤖 Assistent"){
 answer=q.split("\n").filter(Boolean).map(x=>"☐ "+x).join("\n");
 }
 else if(mode==="⚙️ Instellingen"){
-localStorage.setItem("personality",q);
+storageSet("personality",q);
 answer="Persoonlijkheid opgeslagen.";
 }
 else{
@@ -304,7 +307,7 @@ answer="Opdracht opgeslagen. Voor deze functie moet nog een gratis AI-model geko
 }
 
 if(viewVersion===currentView&&mode===currentMode){if(currentMode==="💬 Chat"){chatMessages.push({role:"assistant",text:answer});const matched=retrieveKnowledge(q);if(matched.length){chatMessages.push({role:"assistant",text:"Gerelateerde kennisbankinformatie (geen live broncontrole):\n"+matched.map(k=>k.fact+"\nNaslag: "+k.source).join("\n\n")});}renderChat();saveConversation();}else $("result").textContent=answer;}
-try{localStorage.setItem("history",((localStorage.getItem("history")||"")+"\n"+q+"\n"+answer+"\n").slice(-200000));}catch{}
+try{storageSet("history",((storageGet("history")||"")+"\n"+q+"\n"+answer+"\n").slice(-200000));}catch{}
 }
 
 function microphone(){
@@ -375,17 +378,17 @@ setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function exportHistory(){
-const url=URL.createObjectURL(new Blob([localStorage.getItem("history")||"Nog geen geschiedenis."],{type:"text/plain"}));
+const url=URL.createObjectURL(new Blob([storageGet("history")||"Nog geen geschiedenis."],{type:"text/plain"}));
 const a=document.createElement("a");a.href=url;a.download="PATSER-AI-geschiedenis.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function clearHistory(){
 if(!confirm("Wil je de lokale geschiedenis verwijderen?"))return;
-localStorage.removeItem("history");localStorage.removeItem("conversationsV1");conversations=[];renderRecent();chatContext=[];chatMessages=[];viewVersion++;
+storageRemove("history");storageRemove("conversationsV1");conversations=[];renderRecent();chatContext=[];chatMessages=[];viewVersion++;
 $("result").textContent="Geschiedenis verwijderd.";
 }
 
 renderRecent();openMode(modes[0]);
-if(localStorage.getItem("localModelConsentV2")==="yes")$("localModel")?.click();
+if(storageGet("localModelConsentV2")==="yes")$("localModel")?.click();
 </script>
 </body>
 </html>
