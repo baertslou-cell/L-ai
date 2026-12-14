@@ -170,6 +170,9 @@ function studyReveal(){studyShow(true);}
 function studyNext(){if(studyCards.length)studyIndex=(studyIndex+1)%studyCards.length;studyShow(false);}
 function palette(){const hex=$("baseColor").value;const n=parseInt(hex.slice(1),16);const rgb=[n>>16,(n>>8)&255,n&255];const colors=[-0.65,-0.3,0,0.3,0.65].map(t=>"#"+rgb.map(v=>Math.round(t<0?v*(1+t):v+(255-v)*t).toString(16).padStart(2,"0")).join(""));$("swatches").replaceChildren();for(const color of colors){const el=document.createElement("div");el.style.background=color;el.style.height="45px";el.style.margin="6px 0";el.setAttribute("aria-label",color);$("swatches").appendChild(el);}$("result").textContent=colors.join("\n");}
 function textTool(action){const q=$("question").value;let out=q;if(action==="count")out="Woorden: "+(q.trim()?q.trim().split(/\s+/).length:0)+"\nTekens: "+q.length+"\nRegels: "+(q?q.split("\n").length:0);if(action==="clean")out=q.split("\n").map(x=>x.trim().replace(/[ \t]+/g," ")).join("\n");if(action==="upper")out=q.toUpperCase();if(action==="lower")out=q.toLowerCase();$("result").textContent=out;}
+const knowledgeBase=[{"keys":["elektriciteit","elektrische stroom","spanning","weerstand","ohm"],"fact":"Elektriciteit omvat verschijnselen die samenhangen met elektrische lading. Stroom is verplaatsing van lading. Spanning wordt gemeten in volt, stroom in ampère en weerstand in ohm. Voor een ohmse weerstand geldt U = I × R.","source":"https://openstax.org/details/books/college-physics-2e"},{"keys":["sanitair","waterdruk","leiding","water"],"fact":"Waterdruk is kracht per oppervlakte. Een pascal is één newton per vierkante meter. Drinkwaterkwaliteit en veilige installaties vereisen naleving van plaatselijke voorschriften.","source":"https://www.who.int/health-topics/drinking-water"},{"keys":["mechanica","kracht","arbeid","vermogen","energie"],"fact":"Kracht wordt gemeten in newton. Bij constante kracht in de bewegingsrichting is arbeid kracht maal afstand. Gemiddeld vermogen is arbeid gedeeld door tijd.","source":"https://openstax.org/details/books/college-physics-2e"},{"keys":["wetenschap","temperatuur","warmte"],"fact":"Temperatuur en warmte zijn verschillende begrippen. Warmte is energieoverdracht door een temperatuurverschil.","source":"https://openstax.org/details/books/college-physics-2e"}];
+function retrieveKnowledge(q){const words=q.toLowerCase();return knowledgeBase.filter(k=>k.keys.some(w=>words.includes(w)));}
+function knowledgePrompt(q){return retrieveKnowledge(q).map(k=>k.fact).join("\n");}
 async function run(){
 let q=$("question")?.value.trim();
 if(!q||busy)return;
@@ -199,7 +202,7 @@ answer="Een AI-model is nog niet verbonden. Je kunt wel HTML, CSS of JavaScript 
 else if(mode==="💬 Chat"){
 busy=true;const button=$("runButton");if(button)button.disabled=true;const pending=document.createElement("p");pending.textContent="L AI denkt na…";$("result").appendChild(pending);
 try{
-const personality="Antwoord in correct Nederlands, met eenvoudige woorden en concrete voorbeelden. Controleer feiten en zeg het als je iets niet weet. Antwoord veilig, helder en behulpzaam. Geef bij gevaarlijke technische werkzaamheden alleen veilige theorie en verwijs naar deskundige begeleiding. "+(localStorage.getItem("personality")||"");
+const facts=knowledgePrompt(q);const personality="Antwoord in correct Nederlands, met eenvoudige woorden en concrete voorbeelden. Controleer feiten en zeg het als je iets niet weet. Antwoord veilig, helder en behulpzaam. Geef bij gevaarlijke technische werkzaamheden alleen veilige theorie en verwijs naar deskundige begeleiding. "+(localStorage.getItem("personality")||"")+(facts?"\nGebruik deze lokale basisfeiten indien relevant. Verzin geen bronnen of details.\n"+facts:"");
 if(typeof globalThis.LanguageModel?.create==="function" && await globalThis.LanguageModel.availability()==="available"){
 const session=await globalThis.LanguageModel.create({initialPrompts:[{role:"system",content:personality},...chatContext]});try{answer=await session.prompt(q);}finally{session.destroy();}
 }else if(localModelEnabled){
@@ -222,7 +225,7 @@ else{
 answer="Opdracht opgeslagen. Voor deze functie moet nog een gratis AI-model gekoppeld worden.";
 }
 
-if(viewVersion===currentView&&mode===currentMode){if(currentMode==="💬 Chat"){chatMessages.push({role:"assistant",text:answer});renderChat();}else $("result").textContent=answer;}
+if(viewVersion===currentView&&mode===currentMode){if(currentMode==="💬 Chat"){chatMessages.push({role:"assistant",text:answer});const matched=retrieveKnowledge(q);if(matched.length){chatMessages.push({role:"assistant",text:"Gerelateerde kennisbankinformatie (geen live broncontrole):\n"+matched.map(k=>k.fact+"\nNaslag: "+k.source).join("\n\n")});}renderChat();}else $("result").textContent=answer;}
 localStorage.setItem("history",(localStorage.getItem("history")||"")+"\n"+q+"\n"+answer+"\n");
 }
 
