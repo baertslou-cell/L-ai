@@ -112,16 +112,17 @@ $("panel").innerHTML=`
 if(m==="💬 Chat"){
 $("panel").innerHTML=`<div class="chat-composer"><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan L AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Lokaal AI-model • Geen berichtenquotum • Geen betaalde API</small><select id="modelSize" aria-label="AI-model"><option value="large">Slimmer – 3B</option><option value="small">Lichter – 0,5B</option></select><button id="localModel">Gratis lokaal model laden</button><button id="newChat">Nieuw gesprek</button></div>`;
 $("modelSize").value=selectedModel;$("modelSize").onchange=async()=>{if(busy){$("modelSize").value=selectedModel;return;}if(!confirm("Ander gratis model kiezen? Dit kan een nieuwe grote download vereisen.")){$("modelSize").value=selectedModel;return;}selectedModel=$("modelSize").value;localStorage.setItem("modelSize",selectedModel);if(localEngine){await localEngine.unload();localEngine=null;}$("localModel").textContent="Gratis lokaal model laden";};
-$("localModel").onclick=async()=>{const btn=$("localModel");if(busy)return;if(!navigator.gpu){btn.textContent="WebGPU niet beschikbaar";return;}if(localStorage.getItem("localModelConsentV2")!=="yes"){if(!confirm("Gratis model downloaden? Gebruik wifi en voldoende vrije opslag."))return;localStorage.setItem("localModelConsent","yes");}localModelEnabled=true;busy=true;btn.disabled=true;try{btn.textContent="Model voorbereiden…";if(!localEngine){const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.79");localEngine=await webllm.CreateMLCEngine(modelId(),{initProgressCallback:p=>{btn.textContent="Laden: "+Math.round(p.progress*100)+"%";}});}btn.textContent="Model klaar ✓";}catch(e){btn.textContent="Opnieuw proberen";chatMessages.push({role:"assistant",text:"Model laden mislukt: "+String(e.message||e)});if(mode==="💬 Chat")renderChat();}finally{busy=false;btn.disabled=false;}};
+$("localModel").onclick=async()=>{const btn=$("localModel");if(busy)return;if(!navigator.gpu){btn.textContent="WebGPU niet beschikbaar";return;}if(localStorage.getItem("localModelConsentV2")!=="yes"){if(!confirm("Gratis model downloaden? Gebruik wifi en voldoende vrije opslag."))return;localStorage.setItem("localModelConsentV2","yes");}localModelEnabled=true;busy=true;btn.disabled=true;try{btn.textContent="Model voorbereiden…";if(!localEngine){const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.79");localEngine=await webllm.CreateMLCEngine(modelId(),{initProgressCallback:p=>{btn.textContent="Laden: "+Math.round(p.progress*100)+"%";}});}btn.textContent="Model klaar ✓";}catch(e){btn.textContent="Opnieuw proberen";chatMessages.push({role:"assistant",text:"Model laden mislukt: "+String(e.message||e)});if(mode==="💬 Chat")renderChat();}finally{busy=false;btn.disabled=false;}};
 $("newChat").onclick=()=>{chatContext=[];chatMessages=[];viewVersion++;renderChat();$("question").value="";};
 $("question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();run();}});renderChat();
 }
+if(m==="📊 PowerPoint"){presentationPanel();}
 if(m==="🛠️ Techniek"){
 $("panel").replaceChildren();const p=document.createElement("p");p.textContent="Technische theorie en studiethema's. Werk aan elektrische installaties, gas en machines uitsluitend onder deskundige begeleiding. Geen gespecialiseerde AI aangesloten.";$("panel").appendChild(p);
 const topics=["Elektriciteit","Sanitair","Mechanica","Voertuigtechnieken","Bouwkunde","Houtbewerking","Verwarming","Koeltechniek","Elektronica","Technisch tekenen","Berekeningen","Veiligheid"];for(const topic of topics){const b=document.createElement("button");b.textContent=topic;b.onclick=()=>{$("result").textContent=topic+" — kies een theoretische vraag of schoolonderwerp voor de chat. Technische antwoorden moeten door een leerkracht of vakman worden gecontroleerd.";};$("panel").appendChild(b);}
 }
 if(m==="📚 Studeren"){
-$("panel").innerHTML=`<p>Maak oefenkaartjes zonder AI of externe dienst. Schrijf per regel een vraag en antwoord, gescheiden door |.</p><textarea id="question" aria-label="Oefenkaartjes" placeholder="Vraag | Antwoord"></textarea><p><button onclick="studyStart()">Start oefenen</button> <button onclick="studyReveal()">Toon antwoord</button> <button onclick="studyNext()">Volgende</button></p>`;
+$("panel").innerHTML=`<p>Maak oefenkaartjes zonder AI of externe dienst. Schrijf per regel een vraag en antwoord, gescheiden door |.</p><textarea id="question" aria-label="Oefenkaartjes" placeholder="Vraag | Antwoord"></textarea><p><button onclick="quizStart()">Start ElektrA-toets</button> <button onclick="studyStart()">Start oefenen</button> <button onclick="studyReveal()">Toon antwoord</button> <button onclick="studyNext()">Volgende</button></p>`;
 }
 if(m==="🎨 Kleurenpalet"){
 $("panel").innerHTML=`<p>Kies een basiskleur en maak een bijpassend kleurenpalet.</p><input type="color" id="baseColor" value="#6554d9"><button onclick="palette()">Maak palet</button><div id="swatches"></div>`;
@@ -162,6 +163,23 @@ $("question").value=localStorage.getItem("personality")||"";
 $("question").placeholder="Beschrijf de gewenste persoonlijkheid van L AI";
 }
 }
+
+
+function presentationPanel(){
+$("panel").innerHTML='<p>Maak een bewerkbare PowerPoint in blauwgroene schoolstijl. Vul je eigen dia-inhoud in.</p><input id="pptTitle" placeholder="Titel"><input id="pptName" placeholder="VoornaamNaam"><p>Optioneel: schoollogo (PNG/JPEG) <input id="pptLogo" type="file" accept="image/png,image/jpeg"></p><textarea id="pptSlides" placeholder="Inleiding | Openingsvraag&#10;Onderwerp | Kernwoord 1; Kernwoord 2&#10;Slot | Belangrijkste conclusie"></textarea><button onclick="exportPpt()">Download PowerPoint (.pptx)</button>';
+}
+async function exportPpt(){
+const title=$("pptTitle").value.trim(),name=$("pptName").value.trim(),rows=$("pptSlides").value.split("\n").filter(x=>x.includes("|"));if(!title||!name||!rows.length){$("result").textContent="Vul titel, naam en minstens één dia in.";return;}
+try{const mod=await import("https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/+esm");const ppt=new mod.default();ppt.layout="LAYOUT_WIDE";const file=$("pptLogo").files[0];let logo=null;if(file&&file.size<5000000)logo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+function slide(heading,body){const sl=ppt.addSlide();sl.background={color:"FFFFFF"};sl.addText(heading,{x:0.6,y:0.5,w:11.5,h:0.9,fontSize:32,bold:true,color:"087994",fit:"shrink"});sl.addText(body,{x:0.7,y:1.6,w:11.8,h:4.7,fontSize:24,color:"444444",fit:"shrink",breakLine:false});if(logo)sl.addImage({data:logo,...ppt.imageSizingContain(logo,0.6,6.65,3.0,0.55)});}
+slide(title,name);for(const row of rows.slice(0,40)){const [h,...b]=row.split("|");slide(h.trim(),b.join("|").split(";").map(x=>x.trim()).join("\n"));}
+const clean=x=>x.replace(/[^\p{L}\p{N}_-]/gu,"_");const date=new Date();const stamp=String(date.getFullYear())+String(date.getMonth()+1).padStart(2,"0")+String(date.getDate()).padStart(2,"0");await ppt.writeFile({fileName:clean(title)+"_"+clean(name)+"_"+stamp+".pptx"});$("result").textContent="PowerPoint aangemaakt. Controleer de schoolhuisstijl zelf.";
+}catch(e){$("result").textContent="Export mislukt: "+String(e.message||e);}
+}
+const quizBank=[["Veiligheid","Wat betekent PBM?","Persoonlijke beschermingsmiddelen","Praktische bouwmaterialen","Primaire batterijmeting"],["Fysica","Welke formule is de wet van Ohm?","U = I × R","U = I + R","U = R / I"],["Meten","Welke grootheid meet een voltmeter?","Spanning","Weerstand","Vermogen"],["Montage","Wat betekent strippen?","Aderisolatie verwijderen","Een buis buigen","Een schema tekenen"],["Schema's","Welk schema toont de fysieke plaats van onderdelen?","Situatieschema","Stroomkringschema","Vermogensschema"],["Schakelingen","Vanaf hoeveel plaatsen bedient een wisselschakeling?","Twee","Eén","Vier"],["Verlichting","Wat meet lumen?","Lichtstroom","Kleurtemperatuur","Weerstand"],["Onderhoud","Welk onderhoud voorkomt defecten?","Preventief","Curatief","Correctief"],["Pneumatica","Wat gebruikt pneumatica?","Perslucht","Licht","Waterdamp"],["Sanitair","Wat is Alpex?","Meerlagenbuis","Een relais","Een zekering"],["Voertuigen","Wat doet een alternator?","Elektrische energie opwekken","Brandstof filteren","Bandenspanning meten"]];
+let activeQuiz=[];
+function quizStart(){activeQuiz=quizBank.map(([topic,q,...a])=>({topic,q,correct:a[0],options:a.map(v=>({v,n:Math.random()})).sort((a,b)=>a.n-b.n).map(x=>x.v)}));const root=$("result");root.replaceChildren();activeQuiz.forEach((q,i)=>{const field=document.createElement("fieldset");const legend=document.createElement("legend");legend.textContent=(i+1)+". "+q.q;field.append(legend);q.options.forEach(v=>{const label=document.createElement("label");label.style.display="block";const input=document.createElement("input");input.type="radio";input.name="quiz"+i;input.value=v;label.append(input,document.createTextNode(" "+v));field.append(label);});root.append(field);});const b=document.createElement("button");b.textContent="Toets indienen";b.onclick=quizGrade;root.append(b);}
+function quizGrade(){let score=0;const feedback=activeQuiz.map((q,i)=>{const selected=document.querySelector('input[name="quiz'+i+'"]:checked')?.value;const ok=selected===q.correct;if(ok)score++;return (i+1)+". "+(ok?"Juist":"Fout / niet ingevuld")+" — "+q.correct;});$("result").textContent="Score: "+score+"/"+activeQuiz.length+"\n\n"+feedback.join("\n");}
 
 let studyCards=[],studyIndex=0;
 function studyStart(){studyCards=$("question").value.split("\n").map(x=>{const i=x.indexOf("|");return i<0?null:[x.slice(0,i).trim(),x.slice(i+1).trim()];}).filter(x=>x&&x[0]&&x[1]);studyIndex=0;studyShow(false);}
@@ -308,7 +326,7 @@ $("result").textContent="Geschiedenis verwijderd.";
 }
 
 openMode(modes[0]);
-if(localStorage.getItem("localModelConsent")==="yes")$("localModel")?.click();
+if(localStorage.getItem("localModelConsentV2")==="yes")$("localModel")?.click();
 </script>
 </body>
 </html>
