@@ -110,7 +110,7 @@ $("panel").innerHTML=`
 </p>`;
 
 if(m==="💬 Chat"){
-$("panel").innerHTML=`<div class="chat-composer"><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan L AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Gratis lokaal model indien beschikbaar</small><button id="newChat">Nieuw gesprek</button></div>`;
+$("panel").innerHTML=`<div class="chat-composer"><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan L AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Lokaal AI-model • Geen berichtenquotum • Geen betaalde API</small><button id="newChat">Nieuw gesprek</button></div>`;
 $("newChat").onclick=()=>{chatContext=[];chatMessages=[];viewVersion++;renderChat();$("question").value="";};
 $("question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();run();}});renderChat();
 }
@@ -195,10 +195,10 @@ else if(mode==="💻 Programmeren" || mode==="🌐 Websites"){
 answer="Een AI-model is nog niet verbonden. Je kunt wel HTML, CSS of JavaScript als tekst opslaan via Download.";
 }
 else if(mode==="💬 Chat" && typeof globalThis.LanguageModel?.create==="function"){
-const result=$("result");busy=true;const button=$("runButton");if(button)button.disabled=true;const pending=document.createElement("p");pending.textContent="L AI denkt na…";result.appendChild(pending);try{const availability=await globalThis.LanguageModel.availability();if(availability!=="available"){answer="Het ingebouwde AI-model is nog niet beschikbaar in deze browser. Er wordt niets gekocht of gedownload.";}else{const personality=localStorage.getItem("personality")||"Antwoord helder en behulpzaam in het Nederlands.";const session=await globalThis.LanguageModel.create({initialPrompts:[{role:"system",content:personality},...chatContext]});try{answer=await session.prompt(q);if(viewVersion===currentView){chatContext.push({role:"user",content:q},{role:"assistant",content:answer});chatContext=chatContext.slice(-8);}}finally{session.destroy();}}}catch(e){answer="Het lokale AI-model kon niet starten. Er is geen betaalde dienst gebruikt." ;}finally{busy=false;if(button)button.disabled=false;}
+const result=$("result");busy=true;const button=$("runButton");if(button)button.disabled=true;const pending=document.createElement("p");pending.textContent="L AI denkt na…";result.appendChild(pending);try{const availability=await globalThis.LanguageModel.availability();if(availability!=="available"){answer="Het lokale AI-model is nog niet beschikbaar. L AI gebruikt geen betaalde API en heeft geen berichtenquotum. Een geschikt lokaal model is nodig om echte AI-antwoorden te krijgen.";}else{const personality=localStorage.getItem("personality")||"Antwoord helder en behulpzaam in het Nederlands.";const session=await globalThis.LanguageModel.create({initialPrompts:[{role:"system",content:personality},...chatContext]});try{answer=await session.prompt(q);if(viewVersion===currentView){chatContext.push({role:"user",content:q},{role:"assistant",content:answer});chatContext=chatContext.slice(-8);}}finally{session.destroy();}}}catch(e){answer="Het lokale AI-model kon niet starten. Er is geen betaalde dienst gebruikt." ;}finally{busy=false;if(button)button.disabled=false;}
 }
-else if(mode==="💬 Chat" && /^(hallo|hey|hoi|goedemorgen)[!. ]*$/i.test(q)){
-answer="Hallo! Ik ben L AI, momenteel een prototype zonder verbonden taalmodel. Je kunt wel mijn lokale hulpmiddelen gebruiken.";
+else if(mode==="💬 Chat"){
+answer="Er is geen ondersteund lokaal AI-model beschikbaar in deze browser. L AI heeft geen berichtenlimiet, maar kan zonder model geen echte AI-antwoorden geven. Er wordt geen betaalde dienst gebruikt.";
 }
 else if(mode==="🤖 Assistent"){
 answer=q.split("\n").filter(Boolean).map(x=>"☐ "+x).join("\n");
