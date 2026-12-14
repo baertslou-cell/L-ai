@@ -125,7 +125,7 @@ $("panel").replaceChildren();const p=document.createElement("p");p.textContent="
 const topics=["Elektriciteit","Sanitair","Mechanica","Voertuigtechnieken","Bouwkunde","Houtbewerking","Verwarming","Koeltechniek","Elektronica","Technisch tekenen","Berekeningen","Veiligheid"];for(const topic of topics){const b=document.createElement("button");b.textContent=topic;b.onclick=()=>{$("result").textContent=topic+" — kies een theoretische vraag of schoolonderwerp voor de chat. Technische antwoorden moeten door een leerkracht of vakman worden gecontroleerd.";};$("panel").appendChild(b);}
 }
 if(m==="📚 Studeren"){
-$("panel").innerHTML=`<p>Maak oefenkaartjes zonder AI of externe dienst. Schrijf per regel een vraag en antwoord, gescheiden door |.</p><textarea id="question" aria-label="Oefenkaartjes" placeholder="Vraag | Antwoord"></textarea><p><button onclick="quizStart()">Start ElektrA-toets</button> <button onclick="customQuiz()">Start eigen meerkeuzetoets</button> <button onclick="studyStart()">Start oefenen</button> <button onclick="studyReveal()">Toon antwoord</button> <button onclick="studyNext()">Volgende</button></p>`;
+$("panel").innerHTML=`<p>Maak oefenkaartjes zonder AI of externe dienst. Schrijf per regel een vraag en antwoord, gescheiden door |.</p><textarea id="question" aria-label="Oefenkaartjes" placeholder="Vraag | Antwoord"></textarea><p><button onclick="quizStart()">Start ElektrA-toets</button> <button onclick="customQuiz()">Start eigen meerkeuzetoets</button> <button onclick="prepareAiTask(\'quiz\')">Laat AI toets voorbereiden</button> <button onclick="useLastAnswer(\'quiz\')">Gebruik laatste AI-antwoord</button> <button onclick="studyStart()">Start oefenen</button> <button onclick="studyReveal()">Toon antwoord</button> <button onclick="studyNext()">Volgende</button></p>`;
 }
 if(m==="🎨 Kleurenpalet"){
 $("panel").innerHTML=`<p>Kies een basiskleur en maak een bijpassend kleurenpalet.</p><input type="color" id="baseColor" value="#6554d9"><button onclick="palette()">Maak palet</button><div id="swatches"></div>`;
@@ -169,10 +169,23 @@ $("question").placeholder="Beschrijf de gewenste persoonlijkheid van L AI";
 
 
 
+
+function prepareAiTask(kind){
+const q=$("question")?.value.trim()||$("pptTitle")?.value.trim()||"";
+if(!q){$("result").textContent="Vul eerst een onderwerp in.";return;}
+const prompts={quiz:"Maak een veilige meerkeuzetoets over dit onderwerp. Geef per regel: vraag | juist antwoord | fout antwoord | fout antwoord. Geen extra tekst. Onderwerp: ",ppt:"Maak een presentatie met korte kernwoorden. Geef per regel: diatitel | kernwoord 1; kernwoord 2; kernwoord 3. Begin met een pakkende inleiding en eindig met een conclusie. Onderwerp: ",doc:"Schrijf een duidelijk, gestructureerd document over: "};
+openMode("💬 Chat");$("question").value=prompts[kind]+q;
+}
+function useLastAnswer(kind){
+const a=[...chatContext].reverse().find(x=>x.role==="assistant")?.content;
+if(!a){$("result").textContent="Maak eerst een antwoord in de AI-chat.";return;}
+if(kind==="ppt")$("pptSlides").value=a;else $("question").value=a;
+}
+
 function utilityPanel(m){
 const p=$("panel");p.innerHTML='<textarea id="question" placeholder="Voer je eigen tekst of inhoud in"></textarea>';
 const add=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;p.append(b);};
-if(m==="📄 Documenten"){add("Word (.docx)",async()=>{try{const d=await import("https://cdn.jsdelivr.net/npm/docx@9.1.1/+esm");const doc=new d.Document({sections:[{children:$("question").value.split("\n").map(t=>new d.Paragraph(t))}]});saveBlob(await d.Packer.toBlob(doc),"L-AI.docx");}catch(e){$("result").textContent="Word-export mislukt: "+e.message;}});add("PDF afdrukken",()=>{const w=window.open("","_blank");if(!w)return;const pre=w.document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.textContent=$("question").value;w.document.body.append(pre);w.print();});add("Excel-compatibele CSV",()=>saveBlob(new Blob(["\uFEFF"+$("question").value],{type:"text/csv;charset=utf-8"}),"L-AI.csv"));}
+if(m==="📄 Documenten"){add("Laat AI tekst voorbereiden",()=>prepareAiTask("doc"));add("Gebruik laatste AI-antwoord",()=>useLastAnswer("doc"));add("Word (.docx)",async()=>{try{const d=await import("https://cdn.jsdelivr.net/npm/docx@9.1.1/+esm");const doc=new d.Document({sections:[{children:$("question").value.split("\n").map(t=>new d.Paragraph(t))}]});saveBlob(await d.Packer.toBlob(doc),"L-AI.docx");}catch(e){$("result").textContent="Word-export mislukt: "+e.message;}});add("PDF afdrukken",()=>{const w=window.open("","_blank");if(!w)return;const pre=w.document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.textContent=$("question").value;w.document.body.append(pre);w.print();});add("Excel-compatibele CSV",()=>saveBlob(new Blob(["\uFEFF"+$("question").value],{type:"text/csv;charset=utf-8"}),"L-AI.csv"));}
 if(m==="🌐 Websites"||m==="💻 Programmeren"){add("Download HTML",()=>saveBlob(new Blob([$ ("question").value],{type:"text/html"}),"index.html"));add("Vraag AI om code",()=>{const q=$("question").value;openMode("💬 Chat");$("question").value="Help met deze programmeeropdracht: "+q;});}
 if(m==="🔎 Bronnen"){add("Zoek op Wikipedia",()=>window.open("https://nl.wikipedia.org/w/index.php?search="+encodeURIComponent($("question").value),"_blank","noopener"));add("Zoek op Google",()=>window.open("https://www.google.com/search?q="+encodeURIComponent($("question").value),"_blank","noopener"));add("Vraag AI om uitleg",()=>{const q=$("question").value;openMode("💬 Chat");$("question").value=q;});}
 }
@@ -180,7 +193,7 @@ function saveBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.
 function customQuiz(){const rows=$("question").value.split("\n").map(x=>x.split("|").map(t=>t.trim())).filter(x=>x.length>=4&&x.every(Boolean));if(!rows.length){$("result").textContent="Gebruik per regel: vraag | juist antwoord | fout antwoord | fout antwoord";return;}quizStart(rows.map(x=>["Eigen toets",...x]));}
 
 function presentationPanel(){
-$("panel").innerHTML='<p>Maak een bewerkbare PowerPoint in blauwgroene schoolstijl. Vul je eigen dia-inhoud in.</p><input id="pptTitle" placeholder="Titel"><input id="pptName" placeholder="VoornaamNaam"><p>Optioneel: schoollogo (PNG/JPEG) <input id="pptLogo" type="file" accept="image/png,image/jpeg"></p><textarea id="pptSlides" placeholder="Inleiding | Openingsvraag&#10;Onderwerp | Kernwoord 1; Kernwoord 2&#10;Slot | Belangrijkste conclusie"></textarea><button onclick="exportPpt()">Download PowerPoint (.pptx)</button>';
+$("panel").innerHTML='<p>Maak een bewerkbare PowerPoint in blauwgroene schoolstijl. Vul je eigen dia-inhoud in.</p><input id="pptTitle" placeholder="Titel"><input id="pptName" placeholder="VoornaamNaam"><p>Optioneel: schoollogo (PNG/JPEG) <input id="pptLogo" type="file" accept="image/png,image/jpeg"></p><textarea id="pptSlides" placeholder="Inleiding | Openingsvraag&#10;Onderwerp | Kernwoord 1; Kernwoord 2&#10;Slot | Belangrijkste conclusie"></textarea><button onclick="prepareAiTask(\'ppt\')">Laat AI dia’s voorbereiden</button> <button onclick="useLastAnswer(\'ppt\')">Gebruik laatste AI-antwoord</button> <button onclick="exportPpt()">Download PowerPoint (.pptx)</button>';
 }
 async function exportPpt(){
 const title=$("pptTitle").value.trim(),name=$("pptName").value.trim(),rows=$("pptSlides").value.split("\n").filter(x=>x.includes("|"));if(!title||!name||!rows.length){$("result").textContent="Vul titel, naam en minstens één dia in.";return;}
