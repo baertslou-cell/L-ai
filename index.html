@@ -28,7 +28,7 @@ nav#menu{grid-column:1;grid-row:2;display:flex;flex-direction:column;flex-wrap:n
 nav#menu button{text-align:left;white-space:normal;flex-shrink:0}
 main{grid-column:2;grid-row:2;width:100%;min-width:0;margin:0 auto}
 @media(max-width:600px){body{grid-template-columns:120px minmax(0,1fr)}nav#menu{padding:6px;gap:6px;top:70px;max-height:calc(100dvh - 70px)}nav#menu button{font-size:11px;padding:8px 5px;overflow-wrap:anywhere}main{padding:14px 8px}}
-body #menu{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important}body #menu>button{display:block;width:100%;text-align:left;flex:0 0 auto}</style>
+body #menu{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important}body #menu>button{display:block;width:100%;text-align:left;flex:0 0 auto}main.chat-view{display:flex;flex-direction:column;min-height:calc(100dvh - 90px)}main.chat-view #result{order:1;background:transparent;padding:0 8px;min-height:100px;flex:1;margin:16px 0;white-space:normal}main.chat-view #panel{order:2;position:sticky;bottom:0;background:#101222;padding:12px 0}main.chat-view>button{display:none}main.chat-view .notice,main.chat-view>p,main.chat-view>small{display:none}.light main.chat-view #panel{background:#eeeeff}.chat-message{white-space:pre-wrap;overflow-wrap:anywhere;margin:20px 0;line-height:1.6}.chat-message.user{text-align:right;font-weight:600}.chat-message.assistant{text-align:left}.chat-message small{display:block;margin-bottom:5px}.chat-composer{display:flex;align-items:end;gap:8px}.chat-composer textarea{height:64px;min-width:0;flex:1}.chat-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px}</style>
 </head>
 <body>
 
@@ -83,7 +83,8 @@ let photo=null;
 let recognition=null;
 let busy=false;
 let viewVersion=0;
-let chatContext=[];
+let chatContext=[];let chatMessages=[];
+function renderChat(){const result=$("result");result.replaceChildren();for(const m of chatMessages){const el=document.createElement("div");el.className="chat-message "+m.role;const label=document.createElement("small");label.textContent=m.role==="user"?"Jij":"L AI";const body=document.createElement("div");body.textContent=m.text;el.append(label,body);result.appendChild(el);}}
 
 modes.forEach(m=>{
 let b=document.createElement("button");
@@ -96,6 +97,7 @@ function toggleTheme(){document.body.classList.toggle("light");localStorage.setI
 if(localStorage.getItem("theme")==="light")document.body.classList.add("light");
 function openMode(m){
 mode=m;
+document.querySelector("main").classList.toggle("chat-view",m==="💬 Chat");
 viewVersion++;
 Array.from($("menu").children).forEach(b=>{b.classList.toggle("active",b.textContent===m);b.setAttribute("aria-pressed",String(b.textContent===m));});
 $("title").textContent=m;
@@ -108,8 +110,9 @@ $("panel").innerHTML=`
 </p>`;
 
 if(m==="💬 Chat"){
-const p=document.createElement("p");p.textContent="Gratis lokale AI: "+(typeof globalThis.LanguageModel?.create==="function"?"browsermodel gedetecteerd; beschikbaarheid wordt bij verzenden gecontroleerd.":"geen ondersteund browsermodel gevonden.");$("panel").appendChild(p);
-const b=document.createElement("button");b.textContent="Nieuw gesprek";b.onclick=()=>{chatContext=[];viewVersion++;$("result").textContent="Nieuw gesprek gestart.";$("question").value="";};$("panel").appendChild(b);
+$("panel").innerHTML=`<div class="chat-composer"><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan L AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Gratis lokaal model indien beschikbaar</small><button id="newChat">Nieuw gesprek</button></div>`;
+$("newChat").onclick=()=>{chatContext=[];chatMessages=[];viewVersion++;renderChat();$("question").value="";};
+$("question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();run();}});renderChat();
 }
 if(m==="🛠️ Techniek"){
 $("panel").replaceChildren();const p=document.createElement("p");p.textContent="Technische theorie en studiethema's. Werk aan elektrische installaties, gas en machines uitsluitend onder deskundige begeleiding. Geen gespecialiseerde AI aangesloten.";$("panel").appendChild(p);
@@ -172,6 +175,7 @@ const currentView=viewVersion;
 const currentMode=mode;
 
 let answer="";
+if(currentMode==="💬 Chat"){chatMessages.push({role:"user",text:q});$("question").value="";renderChat();}
 
 if(mode==="🔎 Zoeken"){
 window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank","noopener");
@@ -191,7 +195,7 @@ else if(mode==="💻 Programmeren" || mode==="🌐 Websites"){
 answer="Een AI-model is nog niet verbonden. Je kunt wel HTML, CSS of JavaScript als tekst opslaan via Download.";
 }
 else if(mode==="💬 Chat" && typeof globalThis.LanguageModel?.create==="function"){
-const result=$("result");busy=true;const button=$("runButton");if(button)button.disabled=true;result.textContent="Lokaal AI-model controleren…";try{const availability=await globalThis.LanguageModel.availability();if(availability!=="available"){answer="Het ingebouwde AI-model is nog niet beschikbaar in deze browser. Er wordt niets gekocht of gedownload.";}else{const personality=localStorage.getItem("personality")||"Antwoord helder en behulpzaam in het Nederlands.";const session=await globalThis.LanguageModel.create({initialPrompts:[{role:"system",content:personality},...chatContext]});try{answer=await session.prompt(q);if(viewVersion===currentView){chatContext.push({role:"user",content:q},{role:"assistant",content:answer});chatContext=chatContext.slice(-8);}}finally{session.destroy();}}}catch(e){answer="Het lokale AI-model kon niet starten. Er is geen betaalde dienst gebruikt." ;}finally{busy=false;if(button)button.disabled=false;}
+const result=$("result");busy=true;const button=$("runButton");if(button)button.disabled=true;const pending=document.createElement("p");pending.textContent="L AI denkt na…";result.appendChild(pending);try{const availability=await globalThis.LanguageModel.availability();if(availability!=="available"){answer="Het ingebouwde AI-model is nog niet beschikbaar in deze browser. Er wordt niets gekocht of gedownload.";}else{const personality=localStorage.getItem("personality")||"Antwoord helder en behulpzaam in het Nederlands.";const session=await globalThis.LanguageModel.create({initialPrompts:[{role:"system",content:personality},...chatContext]});try{answer=await session.prompt(q);if(viewVersion===currentView){chatContext.push({role:"user",content:q},{role:"assistant",content:answer});chatContext=chatContext.slice(-8);}}finally{session.destroy();}}}catch(e){answer="Het lokale AI-model kon niet starten. Er is geen betaalde dienst gebruikt." ;}finally{busy=false;if(button)button.disabled=false;}
 }
 else if(mode==="💬 Chat" && /^(hallo|hey|hoi|goedemorgen)[!. ]*$/i.test(q)){
 answer="Hallo! Ik ben L AI, momenteel een prototype zonder verbonden taalmodel. Je kunt wel mijn lokale hulpmiddelen gebruiken.";
@@ -207,7 +211,7 @@ else{
 answer="Opdracht opgeslagen. Voor deze functie moet nog een gratis AI-model gekoppeld worden.";
 }
 
-if(viewVersion===currentView&&mode===currentMode)$("result").textContent=answer;
+if(viewVersion===currentView&&mode===currentMode){if(currentMode==="💬 Chat"){chatMessages.push({role:"assistant",text:answer});renderChat();}else $("result").textContent=answer;}
 localStorage.setItem("history",(localStorage.getItem("history")||"")+"\n"+q+"\n"+answer+"\n");
 }
 
@@ -284,7 +288,7 @@ const a=document.createElement("a");a.href=url;a.download="L-AI-geschiedenis.txt
 }
 function clearHistory(){
 if(!confirm("Wil je de lokale geschiedenis verwijderen?"))return;
-localStorage.removeItem("history");chatContext=[];viewVersion++;
+localStorage.removeItem("history");chatContext=[];chatMessages=[];viewVersion++;
 $("result").textContent="Geschiedenis verwijderd.";
 }
 
