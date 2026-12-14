@@ -64,7 +64,9 @@ const modes=[
 "🧠 Geheugen",
 "⚙️ Instellingen",
 "📝 Teksttools",
-"🧩 AI-tools"
+"🧩 AI-tools",
+"📚 Studeren",
+"🎨 Kleurenpalet"
 ];
 
 const $=id=>document.getElementById(id);
@@ -100,6 +102,12 @@ $("panel").innerHTML=`
 if(m==="💬 Chat"){
 const p=document.createElement("p");p.textContent="Gratis lokale AI: "+(typeof globalThis.LanguageModel?.create==="function"?"browsermodel gedetecteerd; beschikbaarheid wordt bij verzenden gecontroleerd.":"geen ondersteund browsermodel gevonden.");$("panel").appendChild(p);
 const b=document.createElement("button");b.textContent="Nieuw gesprek";b.onclick=()=>{chatContext=[];viewVersion++;$("result").textContent="Nieuw gesprek gestart.";$("question").value="";};$("panel").appendChild(b);
+}
+if(m==="📚 Studeren"){
+$("panel").innerHTML=`<p>Maak oefenkaartjes zonder AI of externe dienst. Schrijf per regel een vraag en antwoord, gescheiden door |.</p><textarea id="question" aria-label="Oefenkaartjes" placeholder="Vraag | Antwoord"></textarea><p><button onclick="studyStart()">Start oefenen</button> <button onclick="studyReveal()">Toon antwoord</button> <button onclick="studyNext()">Volgende</button></p>`;
+}
+if(m==="🎨 Kleurenpalet"){
+$("panel").innerHTML=`<p>Kies een basiskleur en maak een bijpassend kleurenpalet.</p><input type="color" id="baseColor" value="#6554d9"><button onclick="palette()">Maak palet</button><div id="swatches"></div>`;
 }
 if(m==="🧩 AI-tools"){
 $("panel").replaceChildren();const info=document.createElement("p");info.textContent="Externe projecten om te ontdekken. Geen API gekoppeld, geen automatische kosten. Sommige diensten hebben betaalde opties; gebruik uitsluitend gratis mogelijkheden. Lokale modellen vereisen geschikte hardware.";$("panel").appendChild(info);
@@ -138,6 +146,12 @@ $("question").placeholder="Beschrijf de gewenste persoonlijkheid van L AI";
 }
 }
 
+let studyCards=[],studyIndex=0;
+function studyStart(){studyCards=$("question").value.split("\n").map(x=>{const i=x.indexOf("|");return i<0?null:[x.slice(0,i).trim(),x.slice(i+1).trim()];}).filter(x=>x&&x[0]&&x[1]);studyIndex=0;studyShow(false);}
+function studyShow(reveal){const c=studyCards[studyIndex];$("result").textContent=c?("Kaart "+(studyIndex+1)+"/"+studyCards.length+"\n"+c[0]+(reveal?"\n\n"+c[1]:"")):"Voeg eerst geldige kaartjes toe.";}
+function studyReveal(){studyShow(true);}
+function studyNext(){if(studyCards.length)studyIndex=(studyIndex+1)%studyCards.length;studyShow(false);}
+function palette(){const hex=$("baseColor").value;const n=parseInt(hex.slice(1),16);const rgb=[n>>16,(n>>8)&255,n&255];const colors=[-0.65,-0.3,0,0.3,0.65].map(t=>"#"+rgb.map(v=>Math.round(t<0?v*(1+t):v+(255-v)*t).toString(16).padStart(2,"0")).join(""));$("swatches").replaceChildren();for(const color of colors){const el=document.createElement("div");el.style.background=color;el.style.height="45px";el.style.margin="6px 0";el.setAttribute("aria-label",color);$("swatches").appendChild(el);}$("result").textContent=colors.join("\n");}
 function textTool(action){const q=$("question").value;let out=q;if(action==="count")out="Woorden: "+(q.trim()?q.trim().split(/\s+/).length:0)+"\nTekens: "+q.length+"\nRegels: "+(q?q.split("\n").length:0);if(action==="clean")out=q.split("\n").map(x=>x.trim().replace(/[ \t]+/g," ")).join("\n");if(action==="upper")out=q.toUpperCase();if(action==="lower")out=q.toLowerCase();$("result").textContent=out;}
 async function run(){
 let q=$("question")?.value.trim();
