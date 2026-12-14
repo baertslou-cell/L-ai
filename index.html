@@ -63,7 +63,8 @@ const modes=[
 "🤖 Assistent",
 "🧠 Geheugen",
 "⚙️ Instellingen",
-"📝 Teksttools"
+"📝 Teksttools",
+"🧩 AI-tools"
 ];
 
 const $=id=>document.getElementById(id);
@@ -99,6 +100,11 @@ $("panel").innerHTML=`
 if(m==="💬 Chat"){
 const p=document.createElement("p");p.textContent="Gratis lokale AI: "+(typeof globalThis.LanguageModel?.create==="function"?"browsermodel gedetecteerd; beschikbaarheid wordt bij verzenden gecontroleerd.":"geen ondersteund browsermodel gevonden.");$("panel").appendChild(p);
 const b=document.createElement("button");b.textContent="Nieuw gesprek";b.onclick=()=>{chatContext=[];viewVersion++;$("result").textContent="Nieuw gesprek gestart.";$("question").value="";};$("panel").appendChild(b);
+}
+if(m==="🧩 AI-tools"){
+$("panel").replaceChildren();const info=document.createElement("p");info.textContent="Externe projecten om te ontdekken. Geen API gekoppeld, geen automatische kosten. Sommige diensten hebben betaalde opties; gebruik uitsluitend gratis mogelijkheden. Lokale modellen vereisen geschikte hardware.";$("panel").appendChild(info);
+const tools=[["Ollama","https://ollama.com"],["Hugging Face","https://huggingface.co"],["LM Studio","https://lmstudio.ai"],["Jan","https://jan.ai"],["Open WebUI","https://openwebui.com"],["Upscayl","https://upscayl.org"],["Flowise","https://flowiseai.com"],["Dify","https://dify.ai"],["n8n","https://n8n.io"]];for(const [name,url] of tools){const p=document.createElement("p");const a=document.createElement("a");a.textContent=name+" ↗";a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.style.color="inherit";p.appendChild(a);$("panel").appendChild(p);}
+$("result").textContent="Deze links zijn verwijzingen, geen geïntegreerde AI-functies.";
 }
 if(m==="📝 Teksttools"){
 $("panel").innerHTML=`<textarea id="question" aria-label="Tekst" placeholder="Plak je tekst"></textarea><p><button onclick="textTool(\'count\')">Tellen</button> <button onclick="textTool(\'clean\')">Spaties opruimen</button> <button onclick="textTool(\'upper\')">Hoofdletters</button> <button onclick="textTool(\'lower\')">Kleine letters</button></p>`;
