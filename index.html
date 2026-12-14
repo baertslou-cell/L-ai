@@ -66,7 +66,8 @@ const modes=[
 "📝 Teksttools",
 "🧩 AI-tools",
 "📚 Studeren",
-"🎨 Kleurenpalet"
+"🎨 Kleurenpalet",
+"🛠️ Techniek"
 ];
 
 const $=id=>document.getElementById(id);
@@ -102,6 +103,10 @@ $("panel").innerHTML=`
 if(m==="💬 Chat"){
 const p=document.createElement("p");p.textContent="Gratis lokale AI: "+(typeof globalThis.LanguageModel?.create==="function"?"browsermodel gedetecteerd; beschikbaarheid wordt bij verzenden gecontroleerd.":"geen ondersteund browsermodel gevonden.");$("panel").appendChild(p);
 const b=document.createElement("button");b.textContent="Nieuw gesprek";b.onclick=()=>{chatContext=[];viewVersion++;$("result").textContent="Nieuw gesprek gestart.";$("question").value="";};$("panel").appendChild(b);
+}
+if(m==="🛠️ Techniek"){
+$("panel").replaceChildren();const p=document.createElement("p");p.textContent="Technische theorie en studiethema's. Werk aan elektrische installaties, gas en machines uitsluitend onder deskundige begeleiding. Geen gespecialiseerde AI aangesloten.";$("panel").appendChild(p);
+const topics=["Elektriciteit","Sanitair","Mechanica","Voertuigtechnieken","Bouwkunde","Houtbewerking","Verwarming","Koeltechniek","Elektronica","Technisch tekenen","Berekeningen","Veiligheid"];for(const topic of topics){const b=document.createElement("button");b.textContent=topic;b.onclick=()=>{$("result").textContent=topic+" — kies een theoretische vraag of schoolonderwerp voor de chat. Technische antwoorden moeten door een leerkracht of vakman worden gecontroleerd.";};$("panel").appendChild(b);}
 }
 if(m==="📚 Studeren"){
 $("panel").innerHTML=`<p>Maak oefenkaartjes zonder AI of externe dienst. Schrijf per regel een vraag en antwoord, gescheiden door |.</p><textarea id="question" aria-label="Oefenkaartjes" placeholder="Vraag | Antwoord"></textarea><p><button onclick="studyStart()">Start oefenen</button> <button onclick="studyReveal()">Toon antwoord</button> <button onclick="studyNext()">Volgende</button></p>`;
