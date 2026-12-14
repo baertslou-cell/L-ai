@@ -28,16 +28,39 @@ nav#menu{grid-column:1;grid-row:2;display:flex;flex-direction:column;flex-wrap:n
 nav#menu button{text-align:left;white-space:normal;flex-shrink:0}
 main{grid-column:2;grid-row:2;width:100%;min-width:0;margin:0 auto}
 @media(max-width:600px){body{grid-template-columns:120px minmax(0,1fr)}nav#menu{padding:6px;gap:6px;top:70px;max-height:calc(100dvh - 70px)}nav#menu button{font-size:11px;padding:8px 5px;overflow-wrap:anywhere}main{padding:14px 8px}}
-body #menu{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important}body #menu>button{display:block;width:100%;text-align:left;flex:0 0 auto}main.chat-view{display:flex;flex-direction:column;min-height:calc(100dvh - 90px)}main.chat-view #result{order:1;background:transparent;padding:0 8px;min-height:100px;flex:1;margin:16px 0;white-space:normal}main.chat-view #panel{order:2;position:sticky;bottom:0;background:#101222;padding:12px 0}main.chat-view>button{display:none}main.chat-view .notice,main.chat-view>p,main.chat-view>small{display:none}.light main.chat-view #panel{background:#eeeeff}.chat-message{white-space:pre-wrap;overflow-wrap:anywhere;margin:20px 0;line-height:1.6}.chat-message.user{text-align:right;font-weight:600}.chat-message.assistant{text-align:left}.chat-message small{display:block;margin-bottom:5px}.chat-composer{display:flex;align-items:end;gap:8px}.chat-composer textarea{height:64px;min-width:0;flex:1}.chat-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px}</style>
+body #menu{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important}body #menu>button{display:block;width:100%;text-align:left;flex:0 0 auto}main.chat-view{display:flex;flex-direction:column;min-height:calc(100dvh - 90px)}main.chat-view #result{order:1;background:transparent;padding:0 8px;min-height:100px;flex:1;margin:16px 0;white-space:normal}main.chat-view #panel{order:2;position:sticky;bottom:0;background:#101222;padding:12px 0}main.chat-view>button{display:none}main.chat-view .notice,main.chat-view>p,main.chat-view>small{display:none}.light main.chat-view #panel{background:#eeeeff}.chat-message{white-space:pre-wrap;overflow-wrap:anywhere;margin:20px 0;line-height:1.6}.chat-message.user{text-align:right;font-weight:600}.chat-message.assistant{text-align:left}.chat-message small{display:block;margin-bottom:5px}.chat-composer{display:flex;align-items:end;gap:8px}.chat-composer textarea{height:64px;min-width:0;flex:1}.chat-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px}
+/* Workspace layout */
+body{--surface:#18191c;--line:#34363b;--muted:#a6a7ad;background:#202124;grid-template-columns:260px minmax(0,1fr)}
+body.light{--surface:#f7f7f8;--line:#e4e4e7;--muted:#666;background:#fff}
+header{background:var(--surface);border-color:var(--line);padding:12px 20px}
+.logo{color:inherit;font-size:23px}
+#sidebar{grid-column:1;grid-row:2;position:sticky;top:65px;height:calc(100dvh - 65px);padding:12px;background:var(--surface);border-right:1px solid var(--line);overflow:auto}
+#sidebar button,#menu button{background:transparent!important;color:inherit!important;border:0;text-align:left;width:100%;border-radius:8px}
+#sidebar button:hover,#menu button:hover{background:#8882!important}
+#sidebar h3{font-size:13px;color:var(--muted);margin:24px 12px 8px}
+#sidebar #recent button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body nav#menu{display:none!important;position:fixed;top:auto;bottom:115px;left:max(12px,calc(50% - 260px));width:min(440px,calc(100vw - 24px));max-height:65dvh;z-index:10;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px #0003;padding:8px}
+body nav#menu.shown{display:flex!important}
+#menu button small{display:block;color:var(--muted);margin:4px 0 0 26px}
+main.chat-view #panel{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:10px}
+.chat-composer textarea{background:transparent!important;border:0;resize:none}
+.chat-composer button{border:0;border-radius:50%;background:#6662;color:inherit}
+.chat-meta{flex-wrap:wrap}
+main.chat-view #title{font-size:18px;font-weight:500}
+.chat-message.user{background:#8882;border-radius:18px;padding:12px 16px;margin-left:auto;max-width:85%;width:fit-content;text-align:left;font-weight:400}
+.chat-message.assistant{padding:8px 0}
+#toolsToggle{display:none}body:not(:has(main.chat-view)) #toolsToggle{display:inline-block}
+@media(max-width:700px){body{grid-template-columns:minmax(0,1fr)}main{grid-column:1}#sidebar{display:none;position:fixed;top:60px;left:0;width:260px;z-index:11}#sidebar.shown{display:block}body nav#menu{left:12px;bottom:145px}main.chat-view{min-height:calc(100dvh - 70px)}}
+</style>
 </head>
 <body>
 
 <header>
-<div class="logo">L AI</div>
+<div><button aria-label="Geschiedenis openen" onclick="$(\'sidebar\').classList.toggle(\'shown\')">☰</button> <span class="logo">L AI</span> <button id="toolsToggle" onclick="toggleTools()">＋ Functies</button></div>
 <button onclick="toggleTheme()">☀️ / 🌙</button>
 </header>
 
-<nav id="menu"></nav>
+<aside id="sidebar"><button onclick="startConversation()">＋ Nieuwe chat</button><button onclick="toggleTools()">▦ Alle functies</button><button onclick="openMode(\'⚙️ Instellingen\')">⚙ Instellingen</button><h3>Recent</h3><div id="recent"></div><h3>Projecten</h3><small>Projectmappen nog niet beschikbaar</small><h3>Opslag</h3><button onclick="clearHistory()">Wis geschiedenis</button><button onclick="exportHistory()">Download geschiedenis</button></aside><nav id="menu" aria-label="AI-functies"></nav>
 
 <main>
 <small>GRATIS PROTOTYPE • €0 • Geen betaalde API verbonden</small><p class="notice">L AI werkt momenteel zonder account. Geschiedenis en instellingen worden in deze browser bewaard. AI-chat gebruikt een lokaal browsermodel of een lokaal gedownload model. Externe zoeklinks geven geen automatische broncontrole.</p>
@@ -88,20 +111,27 @@ let viewVersion=0;
 let localEngine=null;let selectedModel=localStorage.getItem("modelSize")==="small"?"small":"large";const modelId=()=>selectedModel==="small"?"Qwen2.5-0.5B-Instruct-q4f16_1-MLC":"Qwen2.5-3B-Instruct-q4f16_1-MLC";let localModelEnabled=false;let chatContext=[];let chatMessages=[];
 function renderChat(){const result=$("result");result.replaceChildren();for(const m of chatMessages){const el=document.createElement("div");el.className="chat-message "+m.role;const label=document.createElement("small");label.textContent=m.role==="user"?"Jij":"L AI";const body=document.createElement("div");body.textContent=m.text;el.append(label,body);result.appendChild(el);}}
 
-modes.forEach(m=>{
+const descriptions=["Stel een vraag","Afbeeldingen (nog in ontwikkeling)","Bewerk je foto","Video (nog in ontwikkeling)","Muziek (nog in ontwikkeling)","Lees tekst voor","Zoek op internet","Hulp met code","HTML exporteren","Maak presentaties","Lees tekstbestanden","Vertaalhulp (model vereist)","Maak een checklist","Bekijk lokale geschiedenis","Pas L AI aan","Bewerk tekst","Ontdek externe tools","Oefen en maak toetsen","Maak kleurencombinaties","Technische theorie","Exporteer documenten","Open externe bronnen"];
+let conversations=[];try{conversations=JSON.parse(localStorage.getItem("conversationsV1")||"[]");if(!Array.isArray(conversations))conversations=[];}catch{}
+let conversationId=Date.now().toString();
+function toggleTools(){$("menu").classList.toggle("shown");}
+function saveConversation(){if(!chatMessages.some(m=>m.role==="user"))return;const item={id:conversationId,title:chatMessages.find(m=>m.role==="user").text.slice(0,70),messages:chatMessages.slice(-100),context:chatContext};conversations=[item,...conversations.filter(c=>c.id!==conversationId)].slice(0,30);try{localStorage.setItem("conversationsV1",JSON.stringify(conversations));}catch{}renderRecent();}
+function renderRecent(){const root=$("recent");root.replaceChildren();for(const c of conversations){const b=document.createElement("button");b.textContent=c.title;b.onclick=()=>{if(busy)return;saveConversation();conversationId=c.id;chatMessages=c.messages.slice();chatContext=c.context.slice();openMode("💬 Chat");$("sidebar").classList.remove("shown");};root.append(b);}if(!conversations.length){const p=document.createElement("small");p.textContent="Nog geen gesprekken";root.append(p);}}
+function startConversation(){if(busy)return;saveConversation();conversationId=Date.now().toString();chatMessages=[];chatContext=[];openMode("💬 Chat");$("sidebar").classList.remove("shown");}
+modes.forEach((m,i)=>{
 let b=document.createElement("button");
 b.textContent=m;
-b.onclick=()=>openMode(m);
+const desc=document.createElement("small");desc.textContent=descriptions[i];b.append(desc);b.dataset.mode=m;b.onclick=()=>openMode(m);
 $("menu").appendChild(b);
 });
 
 function toggleTheme(){document.body.classList.toggle("light");localStorage.setItem("theme",document.body.classList.contains("light")?"light":"dark");}
 if(localStorage.getItem("theme")==="light")document.body.classList.add("light");
 function openMode(m){
-mode=m;
+mode=m;$("menu").classList.remove("shown");
 document.querySelector("main").classList.toggle("chat-view",m==="💬 Chat");
 viewVersion++;
-Array.from($("menu").children).forEach(b=>{b.classList.toggle("active",b.textContent===m);b.setAttribute("aria-pressed",String(b.textContent===m));});
+Array.from($("menu").children).forEach(b=>{b.classList.toggle("active",b.dataset.mode===m);b.setAttribute("aria-pressed",String(b.dataset.mode===m));});
 $("title").textContent=m;
 $("result").textContent="";
 $("panel").innerHTML=`
@@ -112,10 +142,10 @@ $("panel").innerHTML=`
 </p>`;
 
 if(m==="💬 Chat"){
-$("panel").innerHTML=`<div class="chat-composer"><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan L AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Lokaal AI-model • Geen berichtenquotum • Geen betaalde API</small><select id="modelSize" aria-label="AI-model"><option value="large">Slimmer – 3B</option><option value="small">Lichter – 0,5B</option></select><button id="localModel">Gratis lokaal model laden</button><button id="newChat">Nieuw gesprek</button></div>`;
+$("panel").innerHTML=`<div class="chat-composer"><button onclick="toggleTools()" aria-label="Alle functies">＋</button><textarea id="question" aria-label="Jouw bericht" placeholder="Stel je vraag aan L AI"></textarea><button onclick="microphone()" aria-label="Microfoon">🎙️</button><button id="runButton" onclick="run()" aria-label="Versturen">➤</button></div><div class="chat-meta"><small>Lokaal AI-model • Geen berichtenquotum • Geen betaalde API</small><select id="modelSize" aria-label="AI-model"><option value="large">Slimmer – 3B</option><option value="small">Lichter – 0,5B</option></select><button id="localModel">Gratis lokaal model laden</button><button id="newChat">Nieuw gesprek</button></div>`;
 $("modelSize").value=selectedModel;$("modelSize").onchange=async()=>{if(busy){$("modelSize").value=selectedModel;return;}if(!confirm("Ander gratis model kiezen? Dit kan een nieuwe grote download vereisen.")){$("modelSize").value=selectedModel;return;}selectedModel=$("modelSize").value;localStorage.setItem("modelSize",selectedModel);if(localEngine){await localEngine.unload();localEngine=null;}$("localModel").textContent="Gratis lokaal model laden";};
 $("localModel").onclick=async()=>{const btn=$("localModel");if(busy)return;if(!navigator.gpu){btn.textContent="WebGPU niet beschikbaar";return;}if(localStorage.getItem("localModelConsentV2")!=="yes"){if(!confirm("Gratis model downloaden? Gebruik wifi en voldoende vrije opslag."))return;localStorage.setItem("localModelConsentV2","yes");}localModelEnabled=true;busy=true;btn.disabled=true;try{btn.textContent="Model voorbereiden…";if(!localEngine){const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.79");localEngine=await webllm.CreateMLCEngine(modelId(),{initProgressCallback:p=>{btn.textContent="Laden: "+Math.round(p.progress*100)+"%";}});}btn.textContent="Model klaar ✓";}catch(e){btn.textContent="Opnieuw proberen";chatMessages.push({role:"assistant",text:"Model laden mislukt: "+String(e.message||e)});if(mode==="💬 Chat")renderChat();}finally{busy=false;btn.disabled=false;}};
-$("newChat").onclick=()=>{chatContext=[];chatMessages=[];viewVersion++;renderChat();$("question").value="";};
+$("newChat").onclick=startConversation;
 $("question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();run();}});renderChat();
 }
 if(m==="📊 PowerPoint"){presentationPanel();}
@@ -271,7 +301,7 @@ else{
 answer="Opdracht opgeslagen. Voor deze functie moet nog een gratis AI-model gekoppeld worden.";
 }
 
-if(viewVersion===currentView&&mode===currentMode){if(currentMode==="💬 Chat"){chatMessages.push({role:"assistant",text:answer});const matched=retrieveKnowledge(q);if(matched.length){chatMessages.push({role:"assistant",text:"Gerelateerde kennisbankinformatie (geen live broncontrole):\n"+matched.map(k=>k.fact+"\nNaslag: "+k.source).join("\n\n")});}renderChat();}else $("result").textContent=answer;}
+if(viewVersion===currentView&&mode===currentMode){if(currentMode==="💬 Chat"){chatMessages.push({role:"assistant",text:answer});const matched=retrieveKnowledge(q);if(matched.length){chatMessages.push({role:"assistant",text:"Gerelateerde kennisbankinformatie (geen live broncontrole):\n"+matched.map(k=>k.fact+"\nNaslag: "+k.source).join("\n\n")});}renderChat();saveConversation();}else $("result").textContent=answer;}
 localStorage.setItem("history",(localStorage.getItem("history")||"")+"\n"+q+"\n"+answer+"\n");
 }
 
@@ -348,11 +378,11 @@ const a=document.createElement("a");a.href=url;a.download="L-AI-geschiedenis.txt
 }
 function clearHistory(){
 if(!confirm("Wil je de lokale geschiedenis verwijderen?"))return;
-localStorage.removeItem("history");chatContext=[];chatMessages=[];viewVersion++;
+localStorage.removeItem("history");localStorage.removeItem("conversationsV1");conversations=[];renderRecent();chatContext=[];chatMessages=[];viewVersion++;
 $("result").textContent="Geschiedenis verwijderd.";
 }
 
-openMode(modes[0]);
+renderRecent();openMode(modes[0]);
 if(localStorage.getItem("localModelConsentV2")==="yes")$("localModel")?.click();
 </script>
 </body>
