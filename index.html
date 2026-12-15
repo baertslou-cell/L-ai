@@ -259,6 +259,7 @@ let q=$("question")?.value.trim();
 if(!q||busy)return;
 const currentView=viewVersion;
 const currentMode=mode;
+const requestConversation=conversationId;
 
 let answer="";
 if(currentMode==="💬 Chat"){chatMessages.push({role:"user",text:q});$("question").value="";renderChat();}
@@ -292,7 +293,7 @@ if(!localEngine){pending.textContent="Gratis model laden. De eerste keer kan dit
 pending.textContent="PATSER AI denkt na…";
 const response=await localEngine.chat.completions.create({messages:[{role:"system",content:personality},...chatContext,{role:"user",content:q}],max_tokens:768});answer=response.choices[0].message.content||"Geen antwoord ontvangen.";
 }else{answer="Geen ingebouwd model beschikbaar. Kies onder het tekstvak ‘Gratis lokaal model laden’ om een alternatief te proberen. Dit gebruikt opslagruimte en rekenkracht, geen betaalde API.";}
-if(viewVersion===currentView&&answer&&!answer.startsWith("Geen ingebouwd")){chatContext.push({role:"user",content:q},{role:"assistant",content:answer});chatContext=chatContext.slice(-16);}
+if(conversationId===requestConversation&&answer&&!answer.startsWith("Geen ingebouwd")){chatContext.push({role:"user",content:q},{role:"assistant",content:answer});chatContext=chatContext.slice(-16);}
 }catch(e){answer="Het lokale model kon niet starten. Controleer WebGPU, geheugen en internet voor de eerste download. Er is geen betaalde API gebruikt.";}finally{busy=false;if(button)button.disabled=false;}
 }
 else if(mode==="🤖 Assistent"){
@@ -306,7 +307,8 @@ else{
 answer="Opdracht opgeslagen. Voor deze functie moet nog een gratis AI-model gekoppeld worden.";
 }
 
-if(viewVersion===currentView&&mode===currentMode){if(currentMode==="💬 Chat"){chatMessages.push({role:"assistant",text:answer});const matched=retrieveKnowledge(q);if(matched.length){chatMessages.push({role:"assistant",text:"Gerelateerde kennisbankinformatie (geen live broncontrole):\n"+matched.map(k=>k.fact+"\nNaslag: "+k.source).join("\n\n")});}renderChat();saveConversation();}else $("result").textContent=answer;}
+if(currentMode==="💬 Chat"&&conversationId!==requestConversation)return;
+if(currentMode==="💬 Chat"||(viewVersion===currentView&&mode===currentMode)){if(currentMode==="💬 Chat"){chatMessages.push({role:"assistant",text:answer});const matched=retrieveKnowledge(q);if(matched.length){chatMessages.push({role:"assistant",text:"Gerelateerde kennisbankinformatie (geen live broncontrole):\n"+matched.map(k=>k.fact+"\nNaslag: "+k.source).join("\n\n")});}if(mode==="💬 Chat")renderChat();saveConversation();}else $("result").textContent=answer;}
 try{storageSet("history",((storageGet("history")||"")+"\n"+q+"\n"+answer+"\n").slice(-200000));}catch{}
 }
 
@@ -388,7 +390,7 @@ const a=document.createElement("a");a.href=url;a.download="PATSER-AI-geschiedeni
 }
 function clearHistory(){
 if(!confirm("Wil je de lokale geschiedenis verwijderen?"))return;
-storageRemove("history");storageRemove("conversationsV1");conversations=[];renderRecent();chatContext=[];chatMessages=[];viewVersion++;
+storageRemove("history");storageRemove("conversationsV1");conversations=[];renderRecent();chatContext=[];chatMessages=[];conversationId=Date.now().toString()+"-cleared";viewVersion++;
 $("result").textContent="Geschiedenis verwijderd.";
 }
 
