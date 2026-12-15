@@ -132,6 +132,22 @@ $("menu").appendChild(b);
 
 function toggleTheme(){document.body.classList.toggle("light");storageSet("theme",document.body.classList.contains("light")?"light":"dark");}
 if(storageGet("theme")==="light")document.body.classList.add("light");
+async function searchWikipedia(){
+const q=$("question").value.trim();if(!q)return;
+const target=$("result");target.textContent="Bronnen zoeken…";
+const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
+try{
+const url=new URL("https://nl.wikipedia.org/w/api.php");
+url.search=new URLSearchParams({action:"query",format:"json",origin:"*",list:"search",srsearch:q.slice(0,300),srlimit:"5",srprop:"timestamp"});
+const response=await fetch(url,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
+if(!response.ok)throw Error("HTTP "+response.status);
+const data=await response.json();if(data.error)throw Error("Wikipedia-fout");
+if(mode!=="🔎 Bronnen"||$("result")!==target)return;
+target.replaceChildren();const intro=document.createElement("p");intro.textContent="Wikipedia-resultaten (geen live nieuws). Controleer de artikelen zelf.";target.append(intro);
+for(const item of (data.query?.search||[]).slice(0,5)){if(!Number.isSafeInteger(item.pageid)||typeof item.title!=="string")continue;const p=document.createElement("p"),a=document.createElement("a");a.href="https://nl.wikipedia.org/?curid="+item.pageid;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.title;p.append(a);target.append(p);}
+if(target.children.length===1)target.append("Geen resultaten gevonden.");
+}catch(e){if(mode==="🔎 Bronnen"&&$("result")===target)target.textContent="Bronnen ophalen mislukt. Probeer later opnieuw.";}finally{clearTimeout(timeout);}
+}
 function openMode(m){
 mode=m;$("menu").classList.remove("shown");
 document.querySelector("main").classList.toggle("chat-view",m==="💬 Chat");
@@ -222,7 +238,7 @@ const p=$("panel");p.innerHTML='<textarea id="question" placeholder="Voer je eig
 const add=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;p.append(b);};
 if(m==="📄 Documenten"){add("Laat AI tekst voorbereiden",()=>prepareAiTask("doc"));add("Gebruik laatste AI-antwoord",()=>useLastAnswer("doc"));add("Word (.docx)",async()=>{try{const d=await import("https://cdn.jsdelivr.net/npm/docx@9.1.1/+esm");const doc=new d.Document({sections:[{children:$("question").value.split("\n").map(t=>new d.Paragraph(t))}]});saveBlob(await d.Packer.toBlob(doc),"PATSER-AI.docx");}catch(e){$("result").textContent="Word-export mislukt: "+e.message;}});add("PDF afdrukken",()=>{const w=window.open("","_blank");if(!w)return;const pre=w.document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.textContent=$("question").value;w.document.body.append(pre);w.print();});add("Excel-compatibele CSV",()=>saveBlob(new Blob(["\uFEFF"+$("question").value],{type:"text/csv;charset=utf-8"}),"PATSER-AI.csv"));}
 if(m==="🌐 Websites"||m==="💻 Programmeren"){add("Download HTML",()=>saveBlob(new Blob([$ ("question").value],{type:"text/html"}),"index.html"));add("Vraag AI om code",()=>{const q=$("question").value;openMode("💬 Chat");$("question").value="Help met deze programmeeropdracht: "+q;});}
-if(m==="🔎 Bronnen"){add("Zoek op Wikipedia",()=>window.open("https://nl.wikipedia.org/w/index.php?search="+encodeURIComponent($("question").value),"_blank","noopener"));add("Zoek op Google",()=>window.open("https://www.google.com/search?q="+encodeURIComponent($("question").value),"_blank","noopener"));add("Vraag AI om uitleg",()=>{const q=$("question").value;openMode("💬 Chat");$("question").value=q;});}
+if(m==="🔎 Bronnen"){add("Zoek bronnen in PATSER AI",searchWikipedia);add("Zoek op Wikipedia",()=>window.open("https://nl.wikipedia.org/w/index.php?search="+encodeURIComponent($("question").value),"_blank","noopener"));add("Zoek op Google",()=>window.open("https://www.google.com/search?q="+encodeURIComponent($("question").value),"_blank","noopener"));add("Vraag AI om uitleg",()=>{const q=$("question").value;openMode("💬 Chat");$("question").value=q;});}
 }
 function saveBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);}
 function customQuiz(){const rows=$("question").value.split("\n").map(x=>x.split("|").map(t=>t.trim())).filter(x=>x.length>=4&&x.every(Boolean));if(!rows.length){$("result").textContent="Gebruik per regel: vraag | juist antwoord | fout antwoord | fout antwoord";return;}quizStart(rows.map(x=>["Eigen toets",...x]));}
