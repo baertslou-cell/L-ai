@@ -316,7 +316,7 @@ if(!R){
 $("result").textContent="Microfoon niet ondersteund in deze browser.";
 return;
 }
-if(recognition){recognition.stop();return;}
+if(recognition){try{recognition.stop();}catch{recognition=null;}return;}
 let r=new R();recognition=r;r.onend=()=>{recognition=null;};
 r.lang="nl-BE";
 r.onresult=e=>{
@@ -332,12 +332,17 @@ function loadPhoto(e){
 let f=e.target.files[0];
 if(!f)return;
 let url=URL.createObjectURL(f);
-photo=new Image();
-photo.onload=()=>{
-editPhoto("none");
+const image=new Image();
+photo=image;
+image.onload=()=>{
 URL.revokeObjectURL(url);
+if(photo===image)editPhoto("none");
 };
-photo.src=url;
+image.onerror=()=>{
+URL.revokeObjectURL(url);
+if(photo===image){photo=null;if($("canvas"))$("result").textContent="Afbeelding kon niet worden geopend.";}
+};
+image.src=url;
 }
 
 function editPhoto(filter){
