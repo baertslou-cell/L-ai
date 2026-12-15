@@ -10,6 +10,12 @@ Target: 28 December 2026; quality before speed. Public static GitHub Pages app i
 ## Collaboration
 Use GitHub as the source of truth. ChatGPT coordinates. Other models may propose research, implementation and independent reviews. Prefer separate feature branches and tested pull requests. No external model connection is currently verified. Do not claim autonomous collaboration until demonstrated.
 
+### 15 December 2026
+- GitHub access verified: ADMIN permission on the public `baertslou-cell/L-ai` repository.
+- Baseline repository is limited to `index.html` and `CONTEXT.md`; no automated test suite or package manifest is present yet.
+- Baseline browser check served the app successfully and confirmed the chat composer, history, function menu and model controls render. One browser console error was identified: a missing `/favicon.ico`.
+- Fix branch `fix/inline-favicon`: added `favicon.svg` and verified that a fresh browser session has no console errors; JavaScript syntax also passes.
+
 ## Priorities
 1. Reliable Dutch chat, safe model loading, storage and conversation switching.
 2. Automated syntax and browser regression tests; preserve existing UI.
