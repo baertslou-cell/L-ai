@@ -20,3 +20,7 @@ Use GitHub as the source of truth. ChatGPT coordinates. Other models may propose
 
 ## Acceptance
 Record changed files, tests actually run, failures and remaining limitations. A syntax check is not a browser test. Keep unverified features clearly marked.
+
+
+## 2026-12-16 — Verified browser regression
+GitHub Actions run https://github.com/baertslou-cell/L-ai/actions/runs/49772295753 (commit 9f208f58fb8abacfcf03379967810f91c0effcb9): Chromium installed and executed; 3 tests passed (1.5s), one worker. Covered composer/plus menu/Escape, offline fallback/separate conversations/reload, and HTML rendered as text. Not evidence of real model inference, streaming, mobile Safari or file extraction. No production merge. Dependency lockfile still needs verification.
