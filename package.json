@@ -1,0 +1,11 @@
+{
+  "name": "patser-ai",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test:browser": "playwright test tests/chat-browser.spec.cjs --workers=1 --reporter=line"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}
