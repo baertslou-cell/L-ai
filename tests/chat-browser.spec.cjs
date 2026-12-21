@@ -35,3 +35,21 @@ test('user HTML remains text', async ({page}) => {
   await expect(page.locator('#result')).toContainText('<img src=x onerror=alert(1)>');
   await expect(page.locator('#result img')).toHaveCount(0);
 });
+
+test('storage failure preserves in-memory chat and warns', async ({page}) => {
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === 'conversationsV1') throw new DOMException('Full', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+  });
+  await page.locator('#question').fill('Opslagtest');
+  await page.locator('#runButton').click();
+  await expect(page.locator('#result')).toContainText('Geen ingebouwd model');
+  await expect(page.locator('#storageWarning')).toContainText('Gesprekken niet opgeslagen');
+  await expect(page.locator('#storageWarning')).not.toHaveAttribute('hidden', '');
+  await page.locator('#newChat').click();
+  await page.locator('#recent').getByRole('button',{name:'Opslagtest',exact:true}).click();
+  await expect(page.locator('#result')).toContainText('Opslagtest');
+});
