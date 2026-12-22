@@ -1,6 +1,6 @@
 # PATSER AI — shared development context
 
-Target: 28 December 2026; quality before speed. Public static GitHub Pages app in index.html. Preserve the existing URL, chat composer plus menu, left conversation history and working features.
+Target: 1 January 2027; quality before speed. Public static GitHub Pages app in index.html. Preserve the existing URL, chat composer plus menu, left conversation history and working features.
 
 ## Constraints
 - Zero paid services, APIs, hosting, payment cards or trials. Respect free quotas and provider terms.
@@ -24,3 +24,6 @@ Record changed files, tests actually run, failures and remaining limitations. A 
 
 ## 2026-12-16 — Verified browser regression
 GitHub Actions run https://github.com/baertslou-cell/L-ai/actions/runs/49772295753 (commit 9f208f58fb8abacfcf03379967810f91c0effcb9): Chromium installed and executed; 3 tests passed (1.5s), one worker. Covered composer/plus menu/Escape, offline fallback/separate conversations/reload, and HTML rendered as text. Not evidence of real model inference, streaming, mobile Safari or file extraction. No production merge. Dependency lockfile still needs verification.
+
+## 2026-12-22 — Backup audit
+Commit 8fb6ea48ddb288ccedca2aa407277034fa72bedf changes TXT export only; no push workflow runs were returned for that commit. JSON restore and storage failure handling remain unverified. Test plan: simulate Storage.setItem throwing QuotaExceededError before page scripts, create a synthetic conversation, capture TXT download and assert its contents; separately test JSON round-trip once implemented. References: https://playwright.dev/docs/mock-browser-apis and https://playwright.dev/docs/downloads (consulted 2026-12-22). No new dependencies or production merge. This is a test plan, not executed test evidence.
