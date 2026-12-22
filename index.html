@@ -384,7 +384,9 @@ setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function exportHistory(){
-const url=URL.createObjectURL(new Blob([storageGet("history")||"Nog geen geschiedenis."],{type:"text/plain"}));
+saveConversation();
+const snapshot=conversations.map(c=>c.title+"\n"+c.messages.map(m=>(m.role==="user"?"Jij: ":"PATSER AI: ")+m.text).join("\n")).join("\n\n---\n\n");
+const url=URL.createObjectURL(new Blob([snapshot||storageGet("history")||"Nog geen geschiedenis."],{type:"text/plain"}));
 const a=document.createElement("a");a.href=url;a.download="PATSER-AI-geschiedenis.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function clearHistory(){
